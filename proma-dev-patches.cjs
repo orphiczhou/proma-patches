@@ -651,10 +651,10 @@ function findCallerTreesForBypassGuard(sourceSessionId) {
   if (!treeEngine || typeof treeEngine.findTreesBySession !== 'function') return [];
   const os = require("os");
   const home = os.homedir();
-  const isIsolated = process.env.PROMA_INSTANCE_ISOLATED === "1" || process.env.PROMA_INSTANCE_NAME === "dev";
+  const isIsolated = process.env.PROMA_INSTANCE_ISOLATED === "1" || process.env.PROMA_INDEPENDENT_PROFILE === "1" || process.env.PROMA_INSTANCE_NAME === "dev";
   // v0.19 修复分离 bug：base 跟 PROMA_INSTANCE_NAME（对齐 Proma app 的 .proma-<instance>），不再把"隔离实例"硬编码当 dev
   const _treeInst = process.env.PROMA_INSTANCE_NAME;
-  const base = _treeInst ? path.join(home, `.proma-${_treeInst}`, "agent-workspaces") : (isIsolated ? path.join(home, ".proma-dev", "agent-workspaces") : path.join(home, ".proma", "agent-workspaces"));
+  const base = (isIsolated && _treeInst) ? path.join(home, `.proma-${_treeInst}`, "agent-workspaces") : path.join(home, ".proma", "agent-workspaces");
   const results = [];
   let wsEntries = [];
   try { wsEntries = fs.readdirSync(base); } catch (_) { return results; }
@@ -1956,16 +1956,16 @@ function findTreesDirForWorkspace(workspaceSlug) {
   }
   const os = require("os");
   const home = os.homedir();
-  const isIsolated = process.env.PROMA_INSTANCE_ISOLATED === "1" || process.env.PROMA_INSTANCE_NAME === "dev";
+  const isIsolated = process.env.PROMA_INSTANCE_ISOLATED === "1" || process.env.PROMA_INDEPENDENT_PROFILE === "1" || process.env.PROMA_INSTANCE_NAME === "dev";
   // v0.19 修复分离 bug：base 跟 PROMA_INSTANCE_NAME（对齐 Proma app）
   const _treeInst = process.env.PROMA_INSTANCE_NAME;
-  // macp4 release 路径 bug 修复（2026-07-25 检测发现）：release 宿主 PROMA_INSTANCE_NAME=release，
-  //   但数据在 ~/.proma/（宿主默认，不隔离）。之前查 ~/.proma-release/（错位）→ E_NO_TREES_DIR
-  //   阻断 release tree 系统。dev/pro 不受影响（数据确实在 ~/.proma-{dev,pro}/）。
-  //   修复：release 宿主 fallback 到 ~/.proma/（区别于 dev/pro 隔离实例）。
-  const base = (_treeInst && _treeInst !== 'release')
+  // 2026-12-08 统一规则（修 macp4 release 特例的泛化缺口，4 处 base 计算对齐）：
+  //   隔离实例 (PROMA_INSTANCE_ISOLATED=1 / PROMA_INDEPENDENT_PROFILE=1) -> ~/.proma-<INSTANCE>/
+  //   非隔离实例（release 宿主 / 正式版）-> ~/.proma/（release 数据与正式版共用，不能查 ~/.proma-release/）
+  //   之前仅本函数特判 release，tree 面板 workspace 发现与 create_session 旁路守卫仍错查 ~/.proma-release。
+  const base = (isIsolated && _treeInst)
     ? path.join(home, `.proma-${_treeInst}`, "agent-workspaces")
-    : (isIsolated ? path.join(home, ".proma-dev", "agent-workspaces") : path.join(home, ".proma", "agent-workspaces"));
+    : path.join(home, ".proma", "agent-workspaces");
   const wsRoot = path.join(base, workspaceSlug);
   try { if (!fs.existsSync(wsRoot) || !fs.statSync(wsRoot).isDirectory()) return null; } catch (_) { return null; }
   const candidates = [
@@ -2094,10 +2094,10 @@ log("Agent session management MCP tools loaded (12 tools: get_my_session_id, lis
   function discoverAllWorkspacesWithTrees() {
     const os = require("os");
     const home = os.homedir();
-    const isIsolated = process.env.PROMA_INSTANCE_ISOLATED === "1" || process.env.PROMA_INSTANCE_NAME === "dev";
+    const isIsolated = process.env.PROMA_INSTANCE_ISOLATED === "1" || process.env.PROMA_INDEPENDENT_PROFILE === "1" || process.env.PROMA_INSTANCE_NAME === "dev";
     // v0.19 修复分离 bug：bases 跟 PROMA_INSTANCE_NAME（对齐 Proma app）
     const _treeInst = process.env.PROMA_INSTANCE_NAME;
-    const bases = [_treeInst ? path.join(home, `.proma-${_treeInst}`, "agent-workspaces") : (isIsolated ? path.join(home, ".proma-dev", "agent-workspaces") : path.join(home, ".proma", "agent-workspaces"))];
+    const bases = [(isIsolated && _treeInst) ? path.join(home, `.proma-${_treeInst}`, "agent-workspaces") : path.join(home, ".proma", "agent-workspaces")];
     const found = [];
     for (const base of bases) {
       if (!fs.existsSync(base)) continue;
@@ -2601,10 +2601,10 @@ function saveTaoConfig(cfg) {
 function discoverWorkspaces() {
   const os = require("os");
   const home = os.homedir();
-  const isIsolated = process.env.PROMA_INSTANCE_ISOLATED === "1" || process.env.PROMA_INSTANCE_NAME === "dev";
+  const isIsolated = process.env.PROMA_INSTANCE_ISOLATED === "1" || process.env.PROMA_INDEPENDENT_PROFILE === "1" || process.env.PROMA_INSTANCE_NAME === "dev";
   // v0.19 修复分离 bug：candidates 跟 PROMA_INSTANCE_NAME（对齐 Proma app）
   const _treeInst = process.env.PROMA_INSTANCE_NAME;
-  const candidates = [_treeInst ? path.join(home, `.proma-${_treeInst}`, "agent-workspaces") : (isIsolated ? path.join(home, ".proma-dev", "agent-workspaces") : path.join(home, ".proma", "agent-workspaces"))];
+  const candidates = [(isIsolated && _treeInst) ? path.join(home, `.proma-${_treeInst}`, "agent-workspaces") : path.join(home, ".proma", "agent-workspaces")];
   const found = [];
   for (const base of candidates) {
     if (!fs.existsSync(base)) continue;

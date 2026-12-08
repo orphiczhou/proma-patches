@@ -1,5 +1,5 @@
 #!/bin/bash
-# Proma 会话管理补丁 — 一键安装脚本 (v0.18)
+# Proma 会话管理补丁 — 一键安装脚本 (v0.19)
 # 用法: bash apply-patches.sh  （多目标用 apply-patches-multi.sh --target=dev|release|all --rebuild）
 # 在 Proma 商业版 v0.23.62 上创建 Dev/Release 版并打补丁（2026-12-08 重建适配）
 #
@@ -8,6 +8,10 @@
 #   注入会 ReferenceError，pi 会话工具由补丁 P 全量覆盖）；废弃 C/D/F/G/H（v0.17 已废弃）
 #   补丁 P 锚点适配：`piBuiltinTools = result2.tools;` → `piBuiltinTools = builtinMcpResult.tools;`
 #   （0.23.62 重构），注入 ctx.agentRuntime 改为显式 void 0（pi IIFE 已无该变量，简写属性会 ReferenceError）
+# v0.19 (2026-12-08): 补 zod —— 上游 0.23.x 移除 zod 依赖（改用自带 @earendil-works/pi-schema），
+#   补丁 P/A 的 MCP/customTools 钩子依赖 zod v4 API，缺失时三组工具静默返回空
+#   （会话里看不到 mcp__tree__* / mcp__session__* / mcp__remote-session__*）。
+#   修复：解包后若 app/node_modules/zod 缺失，从 assets/vendor/zod（4.4.3，取自 0.15.7 官方包）补入。
 # 补丁 Q (v0.20): Pi 运行时 collaboration 注入条件对齐 Claude（修复 delegationDepth 伪可用陷阱）
 # v0.16.6 单目录多实例: 同一份 D:\Proma-dev\ 代码，不同 BAT 文件 → 不同实例
 # 两变量体系:
@@ -52,6 +56,18 @@ fi
 if [ -d app.asar.unpacked/node_modules ]; then
   cp -r app.asar.unpacked/node_modules/* app/node_modules/ 2>/dev/null || true
   echo "  原生模块已合并"
+fi
+
+# 补齐 zod（v0.19）——0.23.x 上游移除 zod 依赖，补丁 P/A 钩子依赖 zod v4 API；
+#   缺失时 __proma_getPiCustomTools__ 返回 []，pi 会话静默失去 mcp__tree__*/mcp__session__*/mcp__remote-session__*
+if [ ! -d "$PROMA_DEV/resources/app/node_modules/zod" ]; then
+  ZOD_SRC="$SCRIPT_DIR/assets/vendor/zod"
+  if [ -d "$ZOD_SRC" ]; then
+    cp -r "$ZOD_SRC" "$PROMA_DEV/resources/app/node_modules/zod"
+    echo "  已补入 zod 4.4.3（上游 0.23.x 已移除，源: assets/vendor/zod）"
+  else
+    echo "  ⚠ 缺 zod 源（assets/vendor/zod），pi 三组工具将不可用"
+  fi
 fi
 
 # 同步非加密配置到独立 profile（dev/pro；release 公用正式版 ~/.proma 不需同步）
@@ -290,7 +306,7 @@ rm -rf "$TMPDIR"
 # ---- 完成 ----
 echo ""
 echo "============================================"
-echo " 安装完成！(v0.18, 保留 8 补丁 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q + 插件, 废弃 A/C/D/F/G/H（上游 v0.23.62 移除 claude 运行时，pi 全覆盖）)"
+echo " 安装完成！(v0.19, 保留 8 补丁 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q + 插件, 废弃 A/C/D/F/G/H（上游 v0.23.62 移除 claude 运行时，pi 全覆盖）)"
 echo ""
 echo " 启动方式（单目录多实例，每个实例独立 exe + 颜色图标）:"
 echo "   Dev:     双击 start-dev.bat     → Proma-white.exe  (白)"
