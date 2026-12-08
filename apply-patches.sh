@@ -1,9 +1,13 @@
 #!/bin/bash
-# Proma 会话管理补丁 — 一键安装脚本 (v0.17)
+# Proma 会话管理补丁 — 一键安装脚本 (v0.18)
 # 用法: bash apply-patches.sh  （多目标用 apply-patches-multi.sh --target=dev|release|all --rebuild）
-# 在 Proma 商业版 v0.15.7 上创建 Dev/Release 版并打补丁（v0.17 适配 minified main.cjs + 上游已实现项废弃）
+# 在 Proma 商业版 v0.23.62 上创建 Dev/Release 版并打补丁（2026-12-08 重建适配）
 #
-# v0.17 补丁清单（A-K + 补丁3 + 补丁L + 补丁Q）：保留 A/B/E/I/J/K/补丁3/补丁L/补丁Q；废弃 C/D/F/G/H（上游 v0.15.7 已实现）
+# v0.18 补丁清单：保留 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q（8 个）；
+#   废弃 A（上游 0.23.x 移除 claude 运行时 → 纯 pi 架构，锚点落入 pi 分支且无 sdk 变量，
+#   注入会 ReferenceError，pi 会话工具由补丁 P 全量覆盖）；废弃 C/D/F/G/H（v0.17 已废弃）
+#   补丁 P 锚点适配：`piBuiltinTools = result2.tools;` → `piBuiltinTools = builtinMcpResult.tools;`
+#   （0.23.62 重构），注入 ctx.agentRuntime 改为显式 void 0（pi IIFE 已无该变量，简写属性会 ReferenceError）
 # 补丁 Q (v0.20): Pi 运行时 collaboration 注入条件对齐 Claude（修复 delegationDepth 伪可用陷阱）
 # v0.16.6 单目录多实例: 同一份 D:\Proma-dev\ 代码，不同 BAT 文件 → 不同实例
 # 两变量体系:
@@ -71,16 +75,18 @@ echo "  已提取到 $TMPDIR/main-patched.cjs"
 echo ""
 echo "[3/6] 打 sed 补丁..."
 
-# 补丁 A: MCP 钩子
-echo "  补丁 A: MCP 钩子..."
-sed -i 's|          const dynamicCtx = buildDynamicContext({|if(typeof global.__proma_getMcpServers__==="function"){const __h=global.__proma_getMcpServers__(sessionId,workspaceSlug,sdk);if(__h)Object.assign(mcpServers,__h);}\n          const dynamicCtx = buildDynamicContext({|' "$TMPDIR/main-patched.cjs"
-grep -q '__proma_getMcpServers__' "$TMPDIR/main-patched.cjs" && echo "    (补丁 A 已打)" || { echo "    (补丁 A 未匹配!!! P0 地基)"; }
+# 补丁 A: [v0.18 废弃] claude 运行时 MCP 钩子 — 上游 0.23.x 移除 claude 运行时（纯 pi 架构，claude-agent-sdk 痕迹 0）
+#   0.23.62 中锚点 const dynamicCtx = buildDynamicContext({ 落在 pi IIFE（212162），作用域无 sdk 变量：
+#   注入行引用 sdk 会 ReferenceError 崩会话创建；且与补丁 P 重复注入 session/remote-session/tree 三组。
+#   pi 会话的三组工具由补丁 P（__proma_getPiCustomTools__）全量提供。
+echo "  补丁 A: 跳过（v0.18 废弃：上游 0.23.x 移除 claude 运行时，pi 由补丁 P 覆盖）"
 
-# 补丁 P (v0.20): pi 运行时注入 tree/session/remote-session customTools
-#   pi 分支 buildPiBuiltinTools 之后，调 patches 的 __proma_getPiCustomTools__ 把三组工具作为 customTools 注入
-#   （补丁 A 只覆盖 claude 运行时；pi 用 customTools，需独立钩子）。锚点 piBuiltinTools = result2.tools; (12 空格, pi IIFE 内唯一)
+# 补丁 P (v0.20, v0.18 锚点适配): pi 运行时注入 tree/session/remote-session customTools
+#   pi IIFE 内 buildPiBuiltinTools 之后，调 patches 的 __proma_getPiCustomTools__ 把三组工具作为 customTools 注入。
+#   v0.18 锚点: `piBuiltinTools = builtinMcpResult.tools;`（0.23.62 重构，piSdk 在 212105 定义、锚点在 212153，10 空格缩进唯一）
+#   agentRuntime: void 0 — 0.23.62 pi IIFE 已无 agentRuntime 变量，简写属性会 ReferenceError；patches 仅透传，undefined 无害
 echo "  补丁 P: pi customTools 注入..."
-sed -i 's|            piBuiltinTools = result2.tools;|            piBuiltinTools = result2.tools;\n            if(typeof global.__proma_getPiCustomTools__==="function"){try{piBuiltinTools.push(...await global.__proma_getPiCustomTools__(piSdk,{sessionId,workspaceSlug,channelId,modelId,workspaceId,agentRuntime,agentCwd,sessionMeta}));}catch(e){console.warn("[Proma] pi custom tools load failed:",e);}}|' "$TMPDIR/main-patched.cjs"
+sed -i 's|          piBuiltinTools = builtinMcpResult.tools;|          piBuiltinTools = builtinMcpResult.tools;\n          if(typeof global.__proma_getPiCustomTools__==="function"){try{piBuiltinTools.push(...await global.__proma_getPiCustomTools__(piSdk,{sessionId,workspaceSlug,channelId,modelId,workspaceId,agentRuntime: void 0,agentCwd,sessionMeta}));}catch(e){console.warn("[Proma] pi custom tools load failed:",e);}}|' "$TMPDIR/main-patched.cjs"
 grep -q '__proma_getPiCustomTools__' "$TMPDIR/main-patched.cjs" && echo "    (补丁 P 已打)" || { echo "    (补丁 P 未匹配!!! pi MCP 兼容)"; }
 
 # 补丁 Q (v0.20): Pi 运行时 collaboration 注入条件对齐 Claude（修复 delegationDepth 伪可用陷阱）
@@ -148,7 +154,7 @@ echo "  补丁 L: 独立 profile 标识（PROMA_INDEPENDENT_PROFILE=1 → .proma
 sed -i 's/function getConfigDirName() {/function getConfigDirName() {if(process.env.PROMA_INDEPENDENT_PROFILE==="1"\&\&process.env.PROMA_INSTANCE_NAME)return ".proma-"+process.env.PROMA_INSTANCE_NAME;/' "$TMPDIR/main-patched.cjs"
 grep -q 'PROMA_INDEPENDENT_PROFILE' "$TMPDIR/main-patched.cjs" && echo "    (补丁 L 已打)" || echo "    (补丁 L 未匹配!!!)"
 
-echo "  补丁 A-K + 补丁3 + 补丁L + 补丁Q 处理完成（保留 A/B/E/I/J/K/补丁3/补丁L/补丁Q；C/D/F/G/H 已废弃）"
+echo "  补丁处理完成（v0.18 保留 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q 共 8 个；A/C/D/F/G/H 已废弃）"
 
 # 补丁 3: 托盘图标颜色化（v0.17 重新实现 — 用户要实例颜色对应；上游 iconTemplate.png 是 macOS Template 单色，Windows 渲染黑）
 #   按 PROMA_INSTANCE_NAME 映射 proma-logos 彩色 png（dev=白/pro=绿/release=蓝），Electron Tray 自动缩放
@@ -284,7 +290,7 @@ rm -rf "$TMPDIR"
 # ---- 完成 ----
 echo ""
 echo "============================================"
-echo " 安装完成！(v0.17, 保留 9 补丁 A/B/E/I/J/K/补丁3/补丁L/补丁Q + 插件, 废弃 C/D/F/G/H（上游 v0.15.7 已实现）)"
+echo " 安装完成！(v0.18, 保留 8 补丁 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q + 插件, 废弃 A/C/D/F/G/H（上游 v0.23.62 移除 claude 运行时，pi 全覆盖）)"
 echo ""
 echo " 启动方式（单目录多实例，每个实例独立 exe + 颜色图标）:"
 echo "   Dev:     双击 start-dev.bat     → Proma-white.exe  (白)"
