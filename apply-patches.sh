@@ -188,6 +188,17 @@ echo "  补丁 R/S: 恢复 OpenCode Go + 官方渠道可关闭..."
 node "$SCRIPT_DIR/assets/patch-opencode-and-official.cjs" "$TMPDIR/main-patched.cjs" "$TMPDIR/app/dist/renderer/assets" "$TMPDIR/app/dist/agent-runtime.cjs" \
   && echo "    (补丁 R/S 已打)" || echo "    (补丁 R/S 未完全匹配，见上方明细!!!)"
 
+# 补丁 T (v0.22, 2026-12-09)：修复子会话在侧栏完全不显示
+#   商业版把「是否子会话」硬绑 sourceDelegationId（Ute/LC/KLt），但库里大量会话
+#   只有 parentSessionId、没有 sourceDelegationId（实测 pro 553 个 / release 198 个），
+#   于是这些会话既不是 root 也挂不上父 → 彻底消失。
+#   放宽为「有 parentSessionId 即视为子会话」；父不在场时 Hte 自带兜底当 root 显示，不会消失。
+#   ⚠️ 只改渲染层；主进程 nanju-router-gate 用 sourceDelegationId 做 W19 写权限豁免，绝不触碰。
+#   设 PROMA_SKIP_T=1 可跳过。
+echo "  补丁 T: 修复子会话在侧栏完全不显示..."
+node "$SCRIPT_DIR/assets/patch-delegated-child-visibility.cjs" "$TMPDIR/app/dist/renderer/assets" \
+  && echo "    (补丁 T 已打)" || echo "    (补丁 T 未完全匹配，见上方明细!!!)"
+
 echo "  补丁处理完成（v0.21 保留 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q/补丁R/补丁S；A/C/D/F/G/H 已废弃）"
 
 # 补丁 3: 托盘图标颜色化（v0.17 重新实现 — 用户要实例颜色对应；上游 iconTemplate.png 是 macOS Template 单色，Windows 渲染黑）
