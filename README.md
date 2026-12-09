@@ -19,14 +19,14 @@
 
 ---
 
-## 项目状态（截至 2026-06-26）
+## 项目状态（截至 2026-12-09）
 
 | 维度 | 状态 |
 |---|---|
-| 当前版本 | **v0.17.0 私有化发布（2026-07-15）** — 首次正式发布，包给团队，不推公开 GitHub |
-| Layer 1 — MCP 基础设施 | 完工。22 个 session/remote 工具 + 11 个核心补丁 |
+| 当前版本 | **基线 0.23.62 补丁版**（v0.17.0 发布为 2026-07-15；2026-12-08/09 重建适配并新增补丁 R/S/T/U） |
+| Layer 1 — MCP 基础设施 | 完工。22 个 session/remote 工具 + **13 个生效补丁**（见 [PATCHES.md](./PATCHES.md)） |
 | Layer 2 — 树形会话执行体系 | 接近完工。27 个 tree 工具 + 21 DbC + V10 八大加固 + IHL 6 轮 |
-| 主代码量 | tree-engine.cjs **5045 行** + proma-dev-patches.cjs **3268 行** + main.cjs sed 补丁 12 处（11 apply-patches.sh A-K + 1 Sprint 4 直编 P2 createAgentSession 白名单）|
+| 主代码量 | tree-engine.cjs + proma-dev-patches.cjs + `apply-patches.sh` v0.23（13 个生效补丁：3 个独立脚本 + 10 个 sed/内联注入）|
 | 部署实例 | Dev `D:\Proma-dev\`（隔离）+ Release `D:\Proma-release\`（共享） |
 | 上游仓库 | [orphiczhou/proma-patches](https://github.com/orphiczhou/proma-patches)（私有） |
 | 测试覆盖 | dbc-spec 39/0 + audit-attacks 18/0 + v10-cleanroom 54/54 + v10-regression 14/0 |
@@ -92,22 +92,29 @@ cp -r <release-pkg>/skills/* ~/.proma-dev/agent-workspaces/default/skills/
 
 ### Layer 1 — MCP 基础设施
 
-22 个 MCP 工具 + 11 个核心补丁 + 三实例隔离体系，把 Proma 商业版从单机应用改造成可被外部 MCP 客户端操控的 Agent 平台。
+22 个 MCP 工具 + 13 个生效补丁 + 三实例隔离体系，把 Proma 商业版从单机应用改造成可被外部 MCP 客户端操控的 Agent 平台。
 
-**11 个核心补丁（A-K）**：
+**13 个生效补丁（权威清单见 [PATCHES.md](./PATCHES.md)）**：
 
-| 补丁 | 功能 | 关键 |
+| 组 | 补丁 | 功能 |
 |---|---|---|
-| A | MCP 钩子注入 | `global.__proma_getMcpServers__` |
-| B | API 桥接 + 加载插件 | 导出 12 个核心 API 给 patches.cjs |
-| C1-5 | 频道+模型元数据覆盖 | MCP 创建会话走后端正确频道/模型 |
-| D+E | Renderer 同步 + 守卫移除 | UI 模型选择器与 metadata 同步 |
-| F | 跨渠道 sdkSessionId 防护 | 已被补丁 H v2 替代 |
-| G | CLAUDE_CONFIG_DIR 无条件覆盖 | 修复 Dev fork 失败 0/3 → 3/3 |
-| H | 跨频道/跨 provider 模型切换完整修复 | channelId 或 modelId 任一变化 → 清 sdkSessionId + 同步 meta |
-| I | 禁用更新检查 | `initAutoUpdater` 首行 return |
-| J | AppUserModelId 动态隔离 | `com.proma.{NAME}`，三版任务栏独立 |
-| K | userData 路径动态化 | `electron-{NAME}`（v0.16.5 修正：双条件 ISOLATED+NAME） |
+| 运行内核 | **B** | API 桥接 + 加载插件（12 个核心 API 挂 `global.__proma__`） |
+| | **P** | pi 运行时注入 tree/session/remote-session customTools |
+| | **Q** | pi collaboration 注入条件对齐 Claude（delegationDepth 检查） |
+| 实例隔离 | **E** | userData 隔离（`PROMA_INSTANCE_ISOLATED=1`） |
+| | **I** | 禁用更新检查 |
+| | **J** | AppUserModelId 动态隔离（`com.proma.{NAME}`） |
+| | **K** | userData 路径动态化（`electron-{NAME}`） |
+| | **L** | 独立 profile 标识（`PROMA_INDEPENDENT_PROFILE=1` → `.proma-<INSTANCE>`） |
+| | **3** | 托盘图标按实例配色（dev 白 / pro 绿 / release 蓝） |
+| 渠道与协作 | **R** | 恢复 OpenCode Go 渠道（商业版主动移除，9 类封禁点） |
+| | **S** | Proma 官方渠道可关闭 |
+| | **T** | 子会话在侧栏正常显示（商业版硬绑 `sourceDelegationId` 导致消失） |
+| | **U** | `delegate_agent` 跨渠道委派（新增 `channelId` 参数） |
+
+**已废弃**（勿复活）：A（0.23.x 移除 claude 运行时）、C/D/F/G/H（上游 v0.15.7 已原生实现或锚点不可靠）。
+
+> R/S/T/U 的逐个封禁点、锚点与实测证据见 [PATCHES.md](./PATCHES.md)；轮次档案见 [pr/INDEX.md](./pr/INDEX.md)。
 
 **22 个 MCP 工具**：
 
@@ -242,7 +249,7 @@ Release 版改用 `--release` 参数并修正路径。
 │  │  └────────────────────────────────────────────┘  │    │
 │  └──────────────────────────────────────────────────┘    │
 │       ↑ 加补丁的方式（不重写主楼）：                      │
-│       sed 补丁（11 个 A-K）→ 改 main.cjs（轻量）          │
+│       补丁注入（13 个，R/S/T/U 为独立脚本）→ 改 main.cjs   │
 │       独立插件文件          → patches.cjs（自由）         │
 │       内联引擎              → tree-engine.cjs（核心）     │
 └──────────────────────────────────────────────────────────┘
@@ -252,7 +259,7 @@ Release 版改用 `--release` 参数并修正路径。
 
 | 层 | 文件 | 适用 |
 |---|---|---|
-| `main.cjs` | sed 字符串替换 | 常量改、小段注入（补丁 A-K） |
+| `main.cjs` | sed 替换 / Node 脚本精确替换 | 常量改、小段注入（详见 PATCHES.md） |
 | `proma-dev-patches.cjs` | 独立插件文件 | 新增 MCP 工具、复杂业务逻辑 |
 | `tree-engine.cjs` | 内联进 patches.cjs 的 mcp__tree__*（v0.7+） | 树形会话引擎，工作区零源码泄漏 |
 
@@ -441,7 +448,7 @@ bash uninstall.sh
 
 1. **三层实例**：正式版（不动）/ Dev（隔离双开调试）/ Release（NAME=release + ISOLATED=0，共享正式版数据）
 2. **两变量体系**：`PROMA_INSTANCE_NAME` 管身份 / `PROMA_INSTANCE_ISOLATED` 管数据隔离
-3. **三层修改**：sed 改 main.cjs（轻量补丁 A-K）/ patches.cjs 写 MCP 工具（27+11+11）/ tree-engine.cjs 内联（v0.7+ 工作区零源码）
+3. **三层修改**：改 main.cjs 与 agent-runtime.cjs（补丁注入，R/S/T/U 走独立脚本）/ patches.cjs 写 MCP 工具 / tree-engine.cjs 内联
 4. **三类 MCP 工具**：本地 `session`（进程内直连 `global.__proma__`）/ 远端 `remote-session`（HTTP 自动发现 19876-19895）/ `tree`（27 个 Tree 操作）
 5. **三种 send_message 模式**：wait 同步 / notify 异步 / fire-and-forget + 轮询
 6. **树形体系三层 role**：root（根，唯一，结构性变更）/ commander（子/孙，fork 创建，受深度限制 ≤ 3）/ worker（叶子，create_session 干净上下文，只上报不写 tree）

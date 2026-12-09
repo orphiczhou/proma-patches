@@ -7,6 +7,110 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to [Sem
 
 ---
 
+## [补丁 R/S/T/U] - 2026-12-09 — 渠道与协作四项修复
+
+> 全部针对 **0.23.62 商业版主动移除了 OpenCode Go、并对官方渠道做硬编码** 这一前提。
+> 详见 [PATCHES.md](./PATCHES.md) 与 `pr/20261209-*/`。
+
+### 新增补丁
+
+- **补丁 R — 恢复 OpenCode Go 渠道**（16 处）
+  商业版共 9 类封禁点：`isCommercialChannelAllowed` 黑名单 → **加载时 purge 直接删除存量渠道**；
+  `buildModel` 硬抛「渠道已停用」；`normalizePiApi` / `candidatePiProviders` / `fetchModels` /
+  `testChannelDirect` 四处 switch 缺分支；renderer 供应商下拉也删了它。
+  另修两处隐性坑：
+  - `PROVIDER_DEFAULT_URLS["opencode-go-openai"]` 是**空串** → UI 地址空白，
+    而「测试/拉取模型」都有 `!f.trim()` 前置守卫 → **按钮点了静默无反应**（R7/R9/R10）。
+  - `decryptKey` 不 trim → 粘贴的 Key 带**前导空格** → `Bearer  oc_sk_…` 双空格 →
+    服务端 token 解析为空 → **401**。配置页测试走 Node `http`（会 trim）故通过，
+    会话走 pi SDK `fetch`（不 trim）故失败 → 「测试通、会话 401」（R11a/R11b）。
+
+- **补丁 S — Proma 官方渠道可关闭**（3 处）
+  `updateChannel` 的 `enabled` 硬编码 true（S1）；renderer 卡片 `s = i || e.enabled` 恒视为启用
+  且开关渲染带 `!i &&` 条件（S2a/S2b）；`readConfig` **每次读盘都强制改回 true 并写盘**（S3）——
+  只改 S1 会「关了又变回来」，这一条最容易漏。
+
+- **补丁 T — 子会话在侧栏完全不显示**（4 处，仅渲染层）
+  商业版把「是否子会话」硬绑 `sourceDelegationId`（`Ute`/`LC`/`KLt`），
+  但库里大量会话只有 `parentSessionId`（实测 pro 553/873、release 198/992）→
+  既当不了 root 也挂不上父 → 彻底消失。放宽为「有 `parentSessionId` 即视为子会话」；
+  侧栏分组 `Hte` 自带「父不在可见集合则降级为 root」兜底，不会二次消失。
+
+- **补丁 U — delegate_agent 跨渠道委派**（7 处）
+  原实现双重锁父会话渠道（`assertEnabledModelForChannel` 校验 + `createAgentSession` 创建），
+  且 `list_available_agent_models` 只列父渠道 → Agent 看不到其他渠道。
+  新增 `channelId` 参数；改 `record.channelId` 即切换整条 API Key 解析链路
+  （`record.channelId → runInput.channelId → sendMessage → decryptApiKey(channelId)`）。
+  跨渠道且未传 `modelId` 时**绝不沿用父会话 modelId**，改取该渠道首个启用模型。
+  `list_available_agent_models` 返回 `availableChannels`（全渠道 + 各自启用模型）。
+
+### 修复
+
+- **`agent-runtime.cjs` 也必须打补丁**：它是 independent esbuild 产物（utility 进程，
+  Agent 会话真正构建模型的地方），与 `main.cjs` 各有一份 `buildModel`。
+  只改 `main.cjs` 会表现为「渠道配置里测试通过，但会话里仍报渠道已停用」。
+  `apply-patches.sh` 此前**从不部署 agent-runtime.cjs**，重建后必然复发。
+
+- **会话树全层折叠**（W26）：`DelegatedChildSessionItem` 透传 `delegationSummary`，
+  新增 `collectExpandedChildRows` 逐层按需展开，替代原先「一次性全展」的 `flattenChildItems`。
+  侧栏三处渲染点（active 虚拟行 / archived 虚拟行 / 项目分组）必须同改。
+
+- **树协议四项加固 + 会话树三层递归**（W25）
+  - event 落账 `caller_session_id` → `audit_gate` 的「done 写入者必须是 owner」检查从恒跳过变生效
+  - `validate` 新增 `done_without_gate`（worker 拿 status=done 但无 milestone/audit_pass 时报警）
+  - 契约拆两段：`buildCommanderPrompt`（root 只转发+把关）+ `buildSubCommanderPrompt`（C 建 milestone/派 A、B）
+  - 会话树支持任意层递归（depth 8 / 扇出 300 / 截断注记），新字段 `delegationParentSessionId`（纯展示）
+
+- **`config-paths.ts` 补回 `PROMA_INSTANCE` 分支**：源码里从来没有，而发布包 asar 里有 →
+  任何从源码重建 dist 的操作都会**静默丢多实例隔离**（easy 会跑到 `.proma-dev` 读错 profile）。
+
+### 脚本
+
+- `apply-patches.sh` 升到 **v0.23**：新增补丁 R/S、T、U 三段，均为独立幂等脚本。
+  - `PROMA_SKIP_S_OFFICIAL=1` 跳过补丁 S
+  - `PROMA_SKIP_T=1` 跳过补丁 T
+  - `PROMA_SKIP_U=1` 跳过补丁 U
+- 新增 `PATCHES.md`（权威补丁清单）与 `pr/INDEX.md`（38 个档案索引）。
+
+### 验证
+
+- 补丁 R/S：pro 实例真实建会话 → `listChannels` 存活、`fetchModels` 返回 OpenCode 服务端 401
+  （证明地址与分支正确）、`decryptApiKey` 长度 52→51（trim 生效）。
+  最终在 pro 与 release 上**真实跑通** OpenCode Go 会话。
+- 补丁 T：pro 侧栏显示 `子会话：1/1`，展开后子会话行正常出现；父已归档的会话降级为顶层显示。
+- 补丁 U：父会话在 OpenCode Go，委派 `channelId=DeepSeek` + `deepseek-flash` →
+  子会话真实返回「收到」，`result subtype=success`。release 同样实测通过。
+- 补丁 S：官方渠道关闭 → 重启实例 → 仍为关闭（旧版会被强制改回 true）。
+
+### 破坏性变更
+
+- 无。所有补丁默认生效，均有 `PROMA_SKIP_*` 开关。
+
+---
+
+## [0.23.62 适配] - 2026-12-08 — 副本重建与 Proma-Easy 移植
+
+### 变更
+
+- **副本重建到 0.23.62**：`apply-patches.sh` v0.18 适配新锚点。
+  - 补丁 A **退役**：0.23.x 移除 claude 运行时（纯 pi 架构），锚点落在 pi IIFE 且作用域无 `sdk` 变量，
+    注入会 ReferenceError；功能由补丁 P 全量覆盖。
+  - 补丁 P 锚点改为 `piBuiltinTools = builtinMcpResult.tools;`（10 空格缩进，0.23.62 唯一）。
+- **补 zod**（v0.19）：0.23.x 上游移除 zod 依赖，而补丁 P/A 的 MCP/customTools 钩子依赖 zod v4 API。
+  缺失时三组工具**静默返回空**（会话里看不到 `mcp__tree__*` / `mcp__session__*` / `mcp__remote-session__*`）。
+  `apply-patches.sh` 现在会从 `assets/vendor/zod` 自动补入。
+- **Proma-Easy 独立 profile**：easy 必须是自己的 profile，不得与 pro 共用
+  （共 profile 但 userData 不同时 safeStorage 解不开 API Key；两实例并发还会互相覆写 `agent-sessions.json`）。
+
+### 修复
+
+- easy 向导卡死：`resolvePrototypeAuthor` 抛错 + 双静默吞错。
+- 六阶段模型按现有四渠道重配。
+- OpenCode Go 纳入模型配置 + 调试通路矩阵（HTTP bridge / MCP / 文件日志 / CDP）。
+- release 内建图标改蓝、easy 快捷方式改白、局域网 Linux 主机探测。
+
+---
+
 ## [v0.17.0] - 2026-07-15 — 首次私有化发布
 
 > **首次正式发布版本**。包给团队内部使用，不推公开 GitHub。源码闭源（开源做壳，闭源做肉）。发布产物含 SKILL（协议规范 + 既往事故教训脱敏）+ 引擎 dist + 部署文档。

@@ -1,5 +1,9 @@
 #!/bin/bash
-# Proma 会话管理补丁 — 一键安装脚本 (v0.19)
+# Proma 会话管理补丁 — 一键安装脚本 (v0.23)
+# v0.23 (2026-12-09): 补丁 U —— delegate_agent 跨渠道委派（channelId 参数 + availableChannels）
+# v0.22 (2026-12-09): 补丁 T —— 修复子会话在侧栏完全不显示（放宽 sourceDelegationId 硬绑定）
+# v0.21 续 (2026-12-09): 补丁 R 补全 R6/R7/R8/R9/R10/R11（拉模型/测试/默认地址/Key 去空白）
+#   关键：R1/R2/R3 必须同时打到 agent-runtime.cjs（会话运行时的独立打包），并部署该文件
 # 用法: bash apply-patches.sh  （多目标用 apply-patches-multi.sh --target=dev|release|all --rebuild）
 # 在 Proma 商业版 v0.23.62 上创建 Dev/Release 版并打补丁（2026-12-08 重建适配）
 #
