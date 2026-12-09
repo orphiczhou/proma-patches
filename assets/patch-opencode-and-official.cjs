@@ -2,23 +2,30 @@
 "use strict";
 /**
  * 补丁 R：恢复 OpenCode Go（opencode-go-openai）渠道
- * 补丁 S：Proma 官方渠道可关闭（与其它渠道一样）
+ * 补丁 S：Proma 官方渠道可关闭
  *
- * 背景（0.23.62 商业版主动移除）：
- *   1) channel-manager 的 isCommercialChannelAllowed() 把 opencode-go-openai 列入
- *      DISALLOWED_COMMERCIAL_PROVIDERS，且末尾还有 baseUrl === PROVIDER_DEFAULT_URLS[provider]
- *      校验，而该 provider 的默认值是空串 "" → 实际 baseUrl 恒不相等 → 恒 false
- *   2) 加载时 purgeChannels 用该判定过滤，false 的直接 splice 删掉（用户侧表现为"渠道凭空消失"）
- *   3) createChannel / updateChannel 走 assertCommercialChannelAllowed → 保存被拒
- *   4) buildModel() 对该 provider 直接 throw「渠道已停用」
- *   5) normalizePiApi() 无该分支 → fallback 成 anthropic-messages（协议错）
- *   6) candidatePiProviders() 无该分支 → 模型目录查不到
- *   7) fetchModels() 的 switch 无该分支 → 「拉取模型列表」报"不支持的供应商"
- *   8) renderer 的 nfn 供应商列表里没有它 → 添加渠道下拉里选不到
- *   9) updateChannel 把官方渠道 enabled 硬编码为 true → UI 开关点了会被改回
+ * 0.23.62 商业版对 OpenCode Go 做了 9 处封禁 + 1 处官方渠道硬编码：
+ *   主进程
+ *     R1 normalizePiApi        缺分支 → 误判 anthropic-messages（协议错）
+ *     R2 candidatePiProviders  缺分支 → 模型目录查不到
+ *     R3 buildModel            直接 throw「渠道已停用」
+ *     R4 isCommercialChannelAllowed  黑名单 + baseUrl 必须等于默认值 → 加载时 purge 删渠道、保存被拒
+ *     R6 fetchModels           switch 缺分支 → 「拉取模型列表」报不支持的供应商
+ *     R7 PROVIDER_DEFAULT_URLS 该 provider 的默认值是空串 → UI 地址空白、且「测试/拉取模型」
+ *                              都要求 baseUrl 非空（`!Ut && !f.trim()` 直接 return，点了没反应）
+ *     R8 testChannelDirect     switch 缺分支 → 「测试」报不支持的供应商
+ *   渲染层
+ *     R5 供应商下拉 nfn        列表里删掉了该 provider → 选不到
+ *     R9 moe 默认地址表        同样是空串 → 表单里地址空白
+ *     R10 baseUrl 初始化       已有渠道 baseUrl="" 时不会回退到默认值 → 测试/拉取模型持续无效
+ *     S1 主进程 enabled 硬编码 官方渠道强制 enabled:true → UI 开关点了被改回
+ *     S2 渲染层条件            `const i=e.id===cs,s=i||e.enabled` 恒真 + 开关渲染带 `!i &&`
+ *                             → 官方渠道卡片永远显示"已启用"且根本没有开关
  *
- * 本脚本「精确字符串替换 + 出现次数校验」，且幂等：已打过的补丁按 marker 识别后跳过。
- * 任一处既未打过也未匹配 → 报错退出，不静默放过。
+ * 设计：
+ *   - 精确字符串替换，锚点必须唯一；不唯一则报错退出，不静默放过
+ *   - 幂等：每处带 marker，已打过则跳过；「删除型」补丁支持"锚点已消失即视为已应用"
+ *   - 不删 DISALLOWED_COMMERCIAL_PROVIDERS 成员：删了仍会撞 baseUrl===默认值(空串) 那条判断
  *
  * 用法：
  *   node patch-opencode-and-official.cjs <main.cjs> [renderer-assets-dir]
@@ -28,6 +35,8 @@
 
 const fs = require("fs");
 const path = require("path");
+
+const OPENCODE_BASE_URL = "https://opencode.ai/zen/go/v1";
 
 const mainPath = process.argv[2];
 const rendererDir = process.argv[3];
@@ -42,19 +51,20 @@ let failures = 0;
 let applied = 0;
 let skipped = 0;
 
-/** 幂等替换：marker 已存在 → 跳过；否则要求 from 唯一出现一次。
- *  absentIsApplied=true 时：marker 不在且 from 也找不到 → 视为已打过（用于「删除型」补丁；
- *  早期版本可能整段删掉未留 marker）。
+/**
+ * 幂等替换。
+ *  marker            已存在 → 视为已打过，跳过
+ *  absentIsApplied   from 找不到时，视为「早期版本已删除」，跳过而非报错
  */
-function patchIdem(label, text, from, to, marker, inFunction, absentIsApplied) {
+function patchIdem(label, text, from, to, opts = {}) {
+  const { marker, inFunction, absentIsApplied } = opts;
+
   if (marker && text.includes(marker)) {
     console.log(`  · ${label}：已打过，跳过`);
     skipped += 1;
     return text;
   }
 
-  let scopeStart = 0;
-  let prefix = "";
   if (inFunction) {
     const sigCount = text.split(inFunction).length - 1;
     if (sigCount !== 1) {
@@ -62,13 +72,26 @@ function patchIdem(label, text, from, to, marker, inFunction, absentIsApplied) {
       failures += 1;
       return text;
     }
-    scopeStart = text.indexOf(inFunction);
-    prefix = text.slice(0, scopeStart);
+    const start = text.indexOf(inFunction);
+    const head = text.slice(0, start);
+    const tail = text.slice(start, start + 4000);
+    const count = tail.split(from).length - 1;
+    if (count === 0 && absentIsApplied) {
+      console.log(`  · ${label}：目标已不存在（早期版本已删除），跳过`);
+      skipped += 1;
+      return text;
+    }
+    if (count !== 1) {
+      console.log(`  ✗ ${label}：函数体内锚点出现 ${count} 次（期望 1），未修改`);
+      failures += 1;
+      return text;
+    }
+    console.log(`  ✓ ${label}`);
+    applied += 1;
+    return head + tail.replace(from, to) + text.slice(start + 4000);
   }
 
-  const body = inFunction ? text.slice(scopeStart, scopeStart + 4000) : text;
-  const count = body.split(from).length - 1;
-
+  const count = text.split(from).length - 1;
   if (count === 0 && absentIsApplied) {
     console.log(`  · ${label}：目标已不存在（早期版本已删除），跳过`);
     skipped += 1;
@@ -79,29 +102,25 @@ function patchIdem(label, text, from, to, marker, inFunction, absentIsApplied) {
     failures += 1;
     return text;
   }
-
   console.log(`  ✓ ${label}`);
   applied += 1;
-  if (inFunction) {
-    return prefix + body.replace(from, to) + text.slice(scopeStart + 4000);
-  }
   return text.replace(from, to);
 }
 
-/* ------------------------------------------------------------------ */
+/* ================================================================== */
 /* 主进程 main.cjs                                                     */
-/* ------------------------------------------------------------------ */
+/* ================================================================== */
 let main = fs.readFileSync(mainPath, "utf-8");
+const mainBefore = main;
 
-// R1: normalizePiApi —— OpenCode Go 是 OpenAI 协议（缺分支会误判 anthropic-messages）
+// R1: normalizePiApi —— OpenCode Go 是 OpenAI 协议
 //   注：同样 case 组合在 inferReasoningTransport 里也有一份，故按函数体定位
 main = patchIdem(
   "R1 normalizePiApi: opencode-go-openai → openai-completions",
   main,
   '    case "qwen-token-plan":\n    case "custom":\n      return "openai-completions";',
   '    case "qwen-token-plan":\n    case "opencode-go-openai":\n    case "custom":\n      return "openai-completions";',
-  'case "opencode-go-openai":\n    case "custom":',
-  "function normalizePiApi(provider, modelId, modelApiProtocol) {"
+  { marker: 'case "opencode-go-openai":\n    case "custom":', inFunction: "function normalizePiApi(provider, modelId, modelApiProtocol) {" }
 );
 
 // R2: candidatePiProviders —— 指向 pi-ai 内置的 opencode-go 模型目录
@@ -110,18 +129,16 @@ main = patchIdem(
   main,
   '    case "minimax":\n      return ["minimax", "minimax-cn"];',
   '    case "opencode-go-openai":\n      return ["opencode-go"];\n    case "minimax":\n      return ["minimax", "minimax-cn"];',
-  'case "opencode-go-openai":\n      return ["opencode-go"];'
+  { marker: 'case "opencode-go-openai":\n      return ["opencode-go"];' }
 );
 
-// R3: buildModel —— 移除「渠道已停用」硬拦截（替换为注释标记，便于幂等识别）
+// R3: buildModel —— 移除「渠道已停用」硬拦截
 main = patchIdem(
   "R3 buildModel: 移除 opencode-go 停用拦截",
   main,
   '  if (input.provider === "opencode-go-openai") {\n    throw new Error("OpenCode Go \\u6E20\\u9053\\u5DF2\\u505C\\u7528\\uFF0C\\u8BF7\\u9009\\u62E9\\u5176\\u4ED6\\u6E20\\u9053");\n  }\n',
   '  // [补丁 R3] OpenCode Go 停用拦截已移除\n',
-  '[补丁 R3]',
-  undefined,
-  true   // 早期版本整段删除，无 marker → 视为已应用
+  { marker: "[补丁 R3]", absentIsApplied: true }
 );
 
 // R4: isCommercialChannelAllowed —— 放行（否则加载时被 purge、保存时被 assert 拒绝）
@@ -130,7 +147,7 @@ main = patchIdem(
   main,
   'function isCommercialChannelAllowed(channel) {\n  if (channel.id === PROMA_OFFICIAL_CHANNEL_ID) {',
   'function isCommercialChannelAllowed(channel) {\n  if (channel.provider === "opencode-go-openai") return true;\n  if (channel.id === PROMA_OFFICIAL_CHANNEL_ID) {',
-  'if (channel.provider === "opencode-go-openai") return true;'
+  { marker: 'if (channel.provider === "opencode-go-openai") return true;' }
 );
 
 // R6: fetchModels —— 否则「拉取模型列表」报"不支持的供应商"
@@ -139,74 +156,145 @@ main = patchIdem(
   main,
   '      case "custom":\n        return await fetchOpenAICompatibleModels(input.baseUrl, input.apiKey, provider);',
   '      case "opencode-go-openai":\n      case "custom":\n        return await fetchOpenAICompatibleModels(input.baseUrl, input.apiKey, provider);',
-  'case "opencode-go-openai":\n      case "custom":\n        return await fetchOpenAICompatibleModels'
+  { marker: 'case "opencode-go-openai":\n      case "custom":\n        return await fetchOpenAICompatibleModels' }
 );
 
-// S: 官方渠道 enabled 硬编码 true → 尊重前端传入值
+// R7: PROVIDER_DEFAULT_URLS —— 该 provider 默认值是空串，导致 UI 地址空白 + 测试/拉取被前置条件短路
+main = patchIdem(
+  `R7 PROVIDER_DEFAULT_URLS: opencode-go-openai → ${OPENCODE_BASE_URL}`,
+  main,
+  '      "opencode-go-openai": "",',
+  `      "opencode-go-openai": "${OPENCODE_BASE_URL}",`,
+  { marker: `"opencode-go-openai": "${OPENCODE_BASE_URL}",` }
+);
+
+// R8: testChannelDirect —— 否则「测试」报"不支持的供应商"
+main = patchIdem(
+  "R8 testChannelDirect: opencode-go-openai 走 OpenAI 兼容测试",
+  main,
+  '      case "custom":\n        return await testOpenAICompatible(input.baseUrl, input.apiKey, provider);',
+  '      case "opencode-go-openai":\n      case "custom":\n        return await testOpenAICompatible(input.baseUrl, input.apiKey, provider);',
+  { marker: 'case "opencode-go-openai":\n      case "custom":\n        return await testOpenAICompatible' }
+);
+
+// S1: 官方渠道 enabled 硬编码 true → 尊重前端传入值
 if (skipS) {
-  console.log("  - S 跳过（PROMA_SKIP_S_OFFICIAL=1）");
+  console.log("  - S1 跳过（PROMA_SKIP_S_OFFICIAL=1）");
 } else {
   main = patchIdem(
-    "S 官方渠道可关闭（移除 enabled 硬编码 true）",
+    "S1 官方渠道可关闭（移除 enabled 硬编码 true）",
     main,
     '    // 官方渠道始终可用：即使旧客户端或异常调用请求关闭，也保持启用。\n    enabled: id === PROMA_OFFICIAL_CHANNEL_ID ? true : input.enabled ?? existing.enabled,',
     '    // [补丁 S] 官方渠道可关闭：与其它渠道一致，尊重前端传入的 enabled。\n    enabled: input.enabled ?? existing.enabled,',
-    '[补丁 S] 官方渠道可关闭'
+    { marker: "[补丁 S] 官方渠道可关闭" }
   );
 }
 
-if (applied > 0) {
+// S3: readConfig —— 每次读盘都强制把官方渠道 enabled 改回 true（并写回磁盘）
+//   这是「关了又被恢复」的真正原因：updateChannel 写入 false 后，下一次 listChannels 读盘就被这里改回 true。
+if (skipS) {
+  console.log("  - S3 跳过（PROMA_SKIP_S_OFFICIAL=1）");
+} else {
+  main = patchIdem(
+    "S3 readConfig: 不再强制启用官方渠道",
+    main,
+    "    const officialChannel = migratedConfig.channels.find((channel) => channel.id === PROMA_OFFICIAL_CHANNEL_ID);\n    const officialEnabledFixed = Boolean(officialChannel && !officialChannel.enabled);\n    if (officialChannel && !officialChannel.enabled) {\n      officialChannel.enabled = true;\n    }",
+    "    // [补丁 S] 不再强制启用官方渠道（尊重用户关闭）\n    const officialChannel = migratedConfig.channels.find((channel) => channel.id === PROMA_OFFICIAL_CHANNEL_ID);\n    const officialEnabledFixed = false;",
+    { marker: "[补丁 S] 不再强制启用官方渠道" }
+  );
+}
+
+if (main !== mainBefore) {
   fs.writeFileSync(mainPath, main, "utf-8");
-  console.log(`  主进程已写入（应用 ${applied} 处）: ${mainPath}`);
+  console.log(`  主进程已写入: ${mainPath}`);
 } else {
   console.log("  主进程无改动");
 }
 
-/* ------------------------------------------------------------------ */
+/* ================================================================== */
 /* 渲染层 renderer/assets/index-*.js                                    */
-/* ------------------------------------------------------------------ */
-const NFN_FROM =
-  '["anthropic","openai","openai-responses","openai-codex","github-copilot","xai","deepseek","google","kimi-api","kimi-coding","zhipu","zhipu-coding","zhipu-coding-team","doubao-api","minimax","qwen","qwen-token-plan","xiaomi","xiaomi-token-plan"]';
-const NFN_TO =
-  '["anthropic","openai","openai-responses","openai-codex","github-copilot","xai","deepseek","google","kimi-api","kimi-coding","opencode-go-openai","zhipu","zhipu-coding","zhipu-coding-team","doubao-api","minimax","qwen","qwen-token-plan","xiaomi","xiaomi-token-plan"]';
-
-if (rendererDir && fs.existsSync(rendererDir)) {
+/* ================================================================== */
+if (!rendererDir || !fs.existsSync(rendererDir)) {
+  if (rendererDir) console.log(`  - 渲染层目录不存在，跳过: ${rendererDir}`);
+} else {
   const files = fs
     .readdirSync(rendererDir)
     .filter((f) => /^index-.*\.js$/.test(f))
     .map((f) => path.join(rendererDir, f));
 
-  let hit = 0;
-  for (const file of files) {
-    const src = fs.readFileSync(file, "utf-8");
-    if (src.includes(NFN_TO)) {
-      console.log(`  · R5：已打过，跳过（${path.basename(file)}）`);
-      skipped += 1;
-      hit += 1;
+  const rendererPatches = [
+    {
+      label: "R5 供应商下拉加入 OpenCode Go",
+      from: '["anthropic","openai","openai-responses","openai-codex","github-copilot","xai","deepseek","google","kimi-api","kimi-coding","zhipu","zhipu-coding","zhipu-coding-team","doubao-api","minimax","qwen","qwen-token-plan","xiaomi","xiaomi-token-plan"]',
+      to: '["anthropic","openai","openai-responses","openai-codex","github-copilot","xai","deepseek","google","kimi-api","kimi-coding","opencode-go-openai","zhipu","zhipu-coding","zhipu-coding-team","doubao-api","minimax","qwen","qwen-token-plan","xiaomi","xiaomi-token-plan"]',
+      marker: '"kimi-coding","opencode-go-openai"',
+    },
+    {
+      label: "R9 渲染层默认地址表加入 OpenCode Go URL",
+      from: '"opencode-go-openai":""',
+      to: `"opencode-go-openai":"${OPENCODE_BASE_URL}"`,
+      marker: `"opencode-go-openai":"${OPENCODE_BASE_URL}"`,
+    },
+    {
+      label: "R10 baseUrl 初始化：空串回退到 provider 默认地址",
+      from: '[f,h]=m.useState((e==null?void 0:e.baseUrl)??moe.anthropic)',
+      to: '[f,h]=m.useState((e==null?void 0:e.baseUrl)||moe[(e==null?void 0:e.provider)??"anthropic"]||moe.anthropic)',
+      marker: 'moe[(e==null?void 0:e.provider)??"anthropic"]',
+    },
+  ];
+
+  if (!skipS) {
+    rendererPatches.push(
+      {
+        label: "S2a 官方渠道卡片不再恒显已启用",
+        from: "const i=e.id===cs,s=i||e.enabled,o=i?e.agentModels??e.models:e.models",
+        to: "const i=e.id===cs,s=e.enabled,o=i?e.agentModels??e.models:e.models",
+        marker: "const i=e.id===cs,s=e.enabled,",
+      },
+      {
+        label: "S2b 官方渠道显示开关（移除 !i && 条件）",
+        from: '!i&&l.jsx("div",{className:"absolute right-3 top-3.5"',
+        to: 'l.jsx("div",{className:"absolute right-3 top-3.5"',
+        marker: null,
+        absentIsApplied: true,
+      }
+    );
+  } else {
+    console.log("  - S2a/S2b 跳过（PROMA_SKIP_S_OFFICIAL=1）");
+  }
+
+  for (const p of rendererPatches) {
+    // 先挑出与该补丁相关的文件：含已应用 marker 或含待替换锚点
+    const candidates = files.filter((file) => {
+      const src = fs.readFileSync(file, "utf-8");
+      if (p.marker && src.includes(p.marker)) return true;
+      return (src.split(p.from).length - 1) > 0;
+    });
+
+    if (candidates.length === 0) {
+      if (p.absentIsApplied) {
+        console.log(`  · ${p.label}：目标已不存在（早期版本已删除），跳过`);
+        skipped += 1;
+      } else {
+        console.log(`  ✗ ${p.label}：没有 index-*.js 命中（可能版本不匹配）`);
+        failures += 1;
+      }
       continue;
     }
-    if (!src.includes(NFN_FROM)) continue;
-    const count = src.split(NFN_FROM).length - 1;
-    if (count !== 1) {
-      console.log(`  ✗ R5 ${path.basename(file)}：供应商列表出现 ${count} 次（期望 1）`);
-      failures += 1;
-      continue;
+
+    for (const file of candidates) {
+      const src = fs.readFileSync(file, "utf-8");
+      const result = patchIdem(`${p.label}（${path.basename(file)}）`, src, p.from, p.to, {
+        marker: p.marker,
+        absentIsApplied: p.absentIsApplied,
+      });
+      if (result !== src) fs.writeFileSync(file, result, "utf-8");
     }
-    fs.writeFileSync(file, src.replace(NFN_FROM, NFN_TO), "utf-8");
-    console.log(`  ✓ R5 供应商下拉加入 OpenCode Go（${path.basename(file)}）`);
-    applied += 1;
-    hit += 1;
   }
-  if (hit === 0) {
-    console.log("  ✗ R5 渲染层：未找到含供应商列表的 index-*.js（版本不匹配？）");
-    failures += 1;
-  }
-} else if (rendererDir) {
-  console.log(`  - 渲染层目录不存在，跳过: ${rendererDir}`);
 }
 
 console.log("");
-console.log(`汇总：应用 ${applied} 处，跳过 ${skipped} 处（已打过），失败 ${failures} 处`);
+console.log(`汇总：应用 ${applied} 处，跳过 ${skipped} 处（已打过/已删除），失败 ${failures} 处`);
 if (failures > 0) {
   console.error("存在未匹配的补丁点，请人工核对上方明细。");
   process.exit(1);

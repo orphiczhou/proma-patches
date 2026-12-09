@@ -100,3 +100,61 @@ node --check <main.cjs>     # 两处均通过
 
 - 未做运行时端到端（需重启实例）。release 重启会终结当前会话（本会话宿主就是 release），故未自测；pro 可随时重启验证。
 - 官方渠道"关闭后是否影响模型列表排序"未实测（渲染层 `yKt` 只是把官方渠道排前，`enabled=false` 会被跳过，逻辑上安全）。
+
+---
+
+## 八、第二轮（2026-12-09 16:xx）：用户实测暴露的 4 处遗漏
+
+用户反馈：看到 OpenCode Go 选项，但**填入 key 后无法测试、无法获取模型、API 地址不可编辑**；且**看不到官方渠道开关**。
+
+### 8.1 根因：`PROVIDER_DEFAULT_URLS["opencode-go-openai"] = ""`（空串）
+
+- 商业版 UI 把 baseUrl 锁成该 provider 的默认值且不可编辑（`!Ut && 显示只读 span`）。
+- 默认值是空串 → 表单里地址空白。
+- 「测试连接」`ir()` 与「拉取模型」`br()` 都有前置守卫 `if (!rt || (!Ut && !f.trim())) return;`
+  → **baseUrl 为空时按钮点了静默无反应**，这正是"没法测试、没法获得模型"。
+- 顺带 `buildModel` 里 `if (!baseUrl) throw 渠道缺少 Base URL`，即使保存成功也用不了。
+
+补丁：
+| 补丁 | 位置 | 内容 |
+|---|---|---|
+| **R7** | 主进程 `PROVIDER_DEFAULT_URLS` | 空串 → `https://opencode.ai/zen/go/v1` |
+| **R9** | 渲染层 `moe` 默认地址表 | 同上 |
+| **R10** | 渲染层表单初始化 | `useState(e?.baseUrl ?? moe.anthropic)` → 空串也回退到 provider 默认值（修已存渠道） |
+
+### 8.2 补 R8：`testChannelDirect` 缺分支
+
+第一轮只补了 `fetchModels`（R6），漏了 `testChannelDirect` → 「测试」会报"不支持的供应商"。
+补 `case "opencode-go-openai":` → `testOpenAICompatible`。
+
+### 8.3 官方渠道开关：UI 与主进程各有一道
+
+1. **渲染层根本没渲染开关**：`ufn` 里 `const i=e.id===cs, s=i||e.enabled`（官方恒视为启用）+ 开关那行写成 `!i && l.jsx(...)` → 官方卡片既无开关也永远显示"已启用"。
+   - **S2a**：`s=i||e.enabled` → `s=e.enabled`
+   - **S2b**：去掉 `!i &&` 前缀
+2. **主进程每次读盘都强行改回启用**（这是第一轮 S1 之后"关了又变回来"的真正原因）：
+   `readConfig()` 里
+   ```js
+   const officialEnabledFixed = Boolean(officialChannel && !officialChannel.enabled);
+   if (officialChannel && !officialChannel.enabled) { officialChannel.enabled = true; }
+   ```
+   → **S3**：替换为 `const officialEnabledFixed = false;`，不再强制启用。
+
+### 8.4 端到端实测（pro 实例，CDP 驱动真实主进程 IPC）
+
+| 项 | 方法 | 结果 |
+|---|---|---|
+| 渠道可创建且不被 purge | `createChannel` → `listChannels` | ✅ SURVIVED，baseUrl 正确 |
+| 拉取模型走到真实网络 | `fetchModels`（dummy key） | ✅ 返回 OpenCode 服务端真实 **401 Invalid credential**（不再是"不支持的供应商"） |
+| 测试连接同上 | `testChannelDirect` | ✅ 同样 401 |
+| 地址预填 | 打开「添加供应商」选 OpenCode Go | ✅ 显示 `https://opencode.ai/zen/go/v1`，模型目录 37 个 |
+| 官方渠道开关存在 | 渠道列表 | ✅ 6 个供应商 = 6 个 switch；Proma Cloud 显示"已关闭"徽章 |
+| 官方渠道可关闭且**重启后保持** | `updateChannel(false)` → 重启 pro → 读回 | ✅ 重启后仍 false（旧版会被强制改回 true） |
+| 误放行检查 | DeepSeek 指向中转站 | ✅ 仍被拒绝 |
+
+> 注：`apiKey` 绑各实例 userData（DPAPI），测试用 dummy key 必然 401；真实 key 需用户在 UI 里填。
+
+### 8.5 已知边界
+
+- API 地址仍**不可编辑**（商业版设计：所有非 OAuth 供应商都只读）。因为默认值已修正，不影响使用；若日后要换兼容端点，需再补一段"把只读 span 换成 input"的渲染层改动。
+- 官方渠道关闭后，Proma Cloud 的额度/模型不再出现在选择器；这是预期行为。
