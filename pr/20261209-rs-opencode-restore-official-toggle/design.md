@@ -23,8 +23,9 @@
 | 4 | `buildModel()` | `if (input.provider === "opencode-go-openai") throw new Error("OpenCode Go 渠道已停用…")` |
 | 5 | `normalizePiApi()` | 无 `opencode-go-openai` 分支 → 落到 `default: return "anthropic-messages"`（协议错，OpenCode Go 是 OpenAI 协议） |
 | 6 | `candidatePiProviders()` | 无该分支 → 模型目录查不到 |
-| 7 | renderer `nfn` 数组 | 添加渠道的供应商下拉列表里没有它 → UI 选不到 |
-| 8 | `updateChannel` 官方渠道 | `enabled: id === PROMA_OFFICIAL_CHANNEL_ID ? true : …` → 硬编码，UI 开关点了会被改回 true |
+| 7 | `fetchModels()` | switch 里无该分支 → 「拉取模型列表」返回"不支持的供应商" |
+| 8 | renderer `nfn` 数组 | 添加渠道的供应商下拉列表里没有它 → UI 选不到 |
+| 9 | `updateChannel` 官方渠道 | `enabled: id === PROMA_OFFICIAL_CHANNEL_ID ? true : …` → 硬编码，UI 开关点了会被改回 true |
 
 > pi-ai 依赖包本身**仍带** `opencode-go` 的模型目录（`models.generated.js` / `env-api-keys.js` 均有），所以不需要补模型清单。
 
@@ -40,6 +41,7 @@
 | **R2** | `candidatePiProviders` | `case "opencode-go-openai": return ["opencode-go"];` |
 | **R3** | `buildModel` | 删除「渠道已停用」硬抛 |
 | **R4** | `isCommercialChannelAllowed` | 首行插入 `if (channel.provider === "opencode-go-openai") return true;` |
+| **R6** | `fetchModels` | switch 加 `case "opencode-go-openai":` → 走 `fetchOpenAICompatibleModels` |
 | **R5** | renderer `nfn` | 供应商下拉加入 `"opencode-go-openai"` |
 | **S** | `updateChannel` | `enabled: id === PROMA_OFFICIAL_CHANNEL_ID ? true : …` → `enabled: input.enabled ?? existing.enabled,`（附带注释同步） |
 
@@ -49,6 +51,9 @@
 - **不改 `inferReasoningTransport`**：OpenCode Go 目录里混有 anthropic/openai/responses 三种 api，单一硬编码答案天然不完美；0.23.62 缺 easy 那套逐模型 `resolvePiVisionRelayRoute`，保持默认影响面最小。
 - **R1 用「函数体内定位」**：同样的 `case "qwen-token-plan": case "custom":` 组合在 `inferReasoningTransport` 里也有一份，纯全局替换会误改。脚本先唯一定位 `function normalizePiApi(provider, modelId, modelApiProtocol) {` 再在函数体内替换。
 - **锚点出现次数必须为 1**，否则脚本报错退出并打印明细，不静默放过。
+- **幂等**：每个补丁带 marker，已打过则跳过；R3 是"删除型"补丁，早期版本整段删除未留 marker，故额外支持"锚点已不存在即视为已应用"。
+- **R6 是实战补出来的**：只补 R1~R5 时渠道能建但"拉取模型列表"报"不支持的供应商"，所以必须同步 `fetchModels`。
+- `inferProviderFromBaseUrl` 无需改（非匹配主机名时原样返回 provider）。
 
 ---
 
@@ -81,12 +86,14 @@ node --check <main.cjs>     # 两处均通过
 
 | 项 | 结果 |
 |---|---|
-| 副本试跑（release main.cjs 拷贝） | 6 项全部 ✓ |
+| 副本试跑（release main.cjs 拷贝） | 全部 ✓ |
 | `node --check` 副本 | ✅ |
-| 部署到 `D:/Proma-release` + `D:/Proma-dev` | 6 项全部 ✓ |
+| 部署到 `D:/Proma-release` + `D:/Proma-dev` | 7 项全部 ✓ |
 | `node --check` 两处部署版 | ✅ |
-| 锚点唯一性 | R1 函数体内唯一、R2/R3/R4/S 全局唯一、R5 渲染层唯一 |
-| 残留检查 | `input.provider === "opencode-go-openai"` 0 处（throw 已移除） |
+| 幂等复跑 | ✅ 全部识别为"已打过"并跳过，0 失败 |
+| 7 处标记齐备（两实例逐个 grep） | R1/R2/R6 case 分支 3 个、R2 目录 1 个、R3 throw 0 个、R4 早返回 1 个、S 注释 1 个、renderer 6 处 |
+| **真实逻辑 A/B 测试** | 从补丁前后 main.cjs 各抽出 `isCommercialChannelAllowed` + 依赖常量，Node 里 eval 实跑：<br>补丁前 `opencode-go` → **拒绝**；补丁后 → **允许**（对照成立） |
+| 误放行检查 | DeepSeek 改到中转站地址 → 仍**拒绝**（原策略未被破坏） |
 | 生效条件 | **需重启实例**（main.cjs 是启动时加载） |
 
 ### 未覆盖
