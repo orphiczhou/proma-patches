@@ -133,6 +133,6 @@ renderer 备份：D:/Proma-easy-pilot/resources/app/dist/renderer.bak-pre-w26-20
 
 | 资产 | 用途 |
 |---|---|
-| `D:/Codes/Proma-Easy-src/.bak-w26/LeftSidebar.tsx.20261209-105630` | 源码回滚 |
+| `proma-patches/pr/20261209-w26-session-tree-collapse/bak/LeftSidebar.tsx.20261209-105630` | 源码回滚 |
 | `D:/Proma-easy-pilot/resources/app/dist/renderer.bak-pre-w26-20261209-105841` | 部署回滚（27M） |
 | `agent-sessions.json`（已被 IPC 原子写更新，无单独备份；标题可再改） | 标题回滚无意义 |
