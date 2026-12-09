@@ -1,7 +1,7 @@
 # 引擎层改进可行性论证报告
 
 > **来源**: macp2 树形任务独立验收评估报告 §5 改进建议（P0-A / P0-B / P2-A）
-> **论证对象**: `D:/Codes/tree-harness/tree-engine.cjs`（5753 行，v1.1 schema）
+> **论证对象**: `D:/Codes/proma-patches/tree-engine.cjs`（5753 行，v1.1 schema）
 > **论证方法**: 逐行源码追踪 → 逻辑分析 → 可行性/风险/工作量打分
 > **约束**: 只读论证，不改代码。聚焦引擎层，不评 SKILL/项目层。
 > **日期**: 2026-07-25

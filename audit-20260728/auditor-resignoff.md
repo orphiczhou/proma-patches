@@ -4,7 +4,7 @@
 > **签字 leaf**: `audit-A-auditor`（session `be5327ec-44f1-4df7-bcf2-19129eea6d68`，channel `b7e25505-c972-49e7-9173-ef14df3eaa3f`，provider=minimax）
 > **前次签字**: 2026-07-28 11:51 GMT+8 → `pass_with_minor`（7 P0 前置修完前）
 > **本签字时间**: 2026-07-28 15:15 GMT+8
-> **签字对象**: `D:/Codes/tree-harness/pr/20260728-audit-fix/design.md` + 修复后 `tree-engine.cjs` + `tree-commander/SKILL.md` v2.9.8-audit-fix + `pr/20260728-harness-final/FINAL-REPORT.md`
+> **签字对象**: `D:/Codes/proma-patches/pr/20260728-audit-fix/design.md` + 修复后 `tree-engine.cjs` + `tree-commander/SKILL.md` v2.9.8-audit-fix + `pr/20260728-harness-final/FINAL-REPORT.md`
 > **立场**: 对抗性 + 独立。macp2 教训 + macp11 root-idle 教训警示本签字人：不照搬实施方自报、不照搬 3 路审计自报、必独立 grep 源码 + 跑 PoC + 读审计 session 历史。
 
 ---
@@ -125,7 +125,7 @@ truth_about_3auditors:
 ### P0-4 tree-iterative-development cp 到 tree-harness/skills/ → **GREEN ✅**
 
 **独立验证证据**：
-- `D:/Codes/tree-harness/skills/tree-iterative-development/SKILL.md` 存在
+- `D:/Codes/proma-patches/skills/tree-iterative-development/SKILL.md` 存在
 - 26704 bytes（与 SKILL 审 DeepSeek 独立报告一致）
 - v1.5 真副本，章节完整（§0 元数据 / §0.1 术语表 / §0.2 工具速查 / §1 迭代闭环 / §10.1 接力会话第一步必读）
 
@@ -270,7 +270,7 @@ limitations:
 
 ```
 本签字人 MiniMax-M3（provider=minimax，channel=b7e25505-c972-49e7-9173-ef14df3eaa3f），
-作为 audit-A-auditor leaf，对 D:/Codes/tree-harness/pr/20260728-audit-fix/ 修复
+作为 audit-A-auditor leaf，对 D:/Codes/proma-patches/pr/20260728-audit-fix/ 修复
 （design.md + tree-engine.cjs P0-1/P0-2 改动 + SKILL v2.9.8-audit-fix + FINAL-REPORT.md
 修订版）进行独立异厂商对抗性复审，做出如下签字：
 
@@ -311,4 +311,4 @@ FINAL-REPORT 可使用"完成"措辞：
 
 **复审完成时间**: 2026-07-28 15:15 GMT+8
 **复审方**: audit-A-auditor (Proma Agent, MiniMax-M3)
-**产出**: D:/Codes/tree-harness/audit-20260728/auditor-resignoff.md
+**产出**: D:/Codes/proma-patches/audit-20260728/auditor-resignoff.md

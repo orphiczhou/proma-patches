@@ -27,6 +27,6 @@
 
 ## 改动落点（已 git 提交 tree-harness）
 
-- `D:/Codes/tree-harness/tree-engine.cjs`：cmdMilestoneAdd V3 空拒绝（~L2070）、cmdMilestoneSetResult 空拒绝（~L2163）、cmdMilestoneUpdate 新增（~L2209）+ dispatchMilestone case 'update'（~L5185）。
-- `D:/Codes/tree-harness/proma-dev-patches.cjs`：buildTreeTable 加 tree_milestone_update（~L426）。
+- `D:/Codes/proma-patches/tree-engine.cjs`：cmdMilestoneAdd V3 空拒绝（~L2070）、cmdMilestoneSetResult 空拒绝（~L2163）、cmdMilestoneUpdate 新增（~L2209）+ dispatchMilestone case 'update'（~L5185）。
+- `D:/Codes/proma-patches/proma-dev-patches.cjs`：buildTreeTable 加 tree_milestone_update（~L426）。
 - 部署：`D:/Proma-dev/resources/app/dist/`（dev/pro 共享，已 restart pro）。release 宿主未部署（避免杀会话）。

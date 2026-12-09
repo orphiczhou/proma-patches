@@ -538,7 +538,7 @@ macp2 事故后，修复方向是"engine 硬拦（预算护栏）+ SKILL 红线�
 | 调研简报 | `.context/active/research-brief-harness-efficiency-2026-07-08.md` | 任务定义 |
 | 事故复盘 | `.context/active/postmortem-macp2-subagent-cost-explosion-2026-07-08.md` | macp2 根因 |
 | 项目知识 | `CLAUDE.md` | P0 教训 |
-| Engine 源 | `D:/codes/tree-harness/tree-engine.cjs`（4777 行） | 8 类约束实现 |
+| Engine 源 | `D:/codes/proma-patches/tree-engine.cjs`（4777 行） | 8 类约束实现 |
 | SKILL | `skills/tree-{commander,worker}/SKILL.md`（1786 行） | 协议红线 |
 | TaoWatcher | `.context/trees/tao-rules.json`（35 规则） + `.context/reference/prompts/tao-watcher-prompt.md` | 巡检配置 |
 | 4 棵测试树 | `C:/Users/sir_c/.proma-dev/agent-workspaces/default/.context/trees/{macp2,macp3,macp4,rvreq2}/` | 508 条 engine 调用 + 最终状态 |

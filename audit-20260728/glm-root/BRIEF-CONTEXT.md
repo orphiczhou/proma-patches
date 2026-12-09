@@ -4,7 +4,7 @@
 
 ## 一、审计对象
 
-**目标工程**: Tree Harness 工程（Proma 桌面应用 tree 系统改造），位于 `D:/Codes/tree-harness/`
+**目标工程**: Tree Harness 工程（Proma 桌面应用 tree 系统改造），位于 `D:/Codes/proma-patches/`
 
 **被审核心产物**: `pr/20260728-harness-final/FINAL-REPORT.md` — 自称 7/7 完成 + C1=86/100（MiniMax 异厂商签字），周期 2026-07-23→07-28（5 天 11 轮 macp 迭代）
 
@@ -20,7 +20,7 @@
 
 ## 三、🔴 独立性硬规则（违反即审计污染）
 
-**绝对禁止读取** `D:/Codes/tree-harness/audit-20260728/` 根目录下的任何 `.md` 文件（如 D1-requirements-coverage.md / D3-skill-completeness.md / D5-project-quality.md 等）——这些是**并行审计会话**（audit-root DeepSeek-root）的产物，读取会污染你的独立性。
+**绝对禁止读取** `D:/Codes/proma-patches/audit-20260728/` 根目录下的任何 `.md` 文件（如 D1-requirements-coverage.md / D3-skill-completeness.md / D5-project-quality.md 等）——这些是**并行审计会话**（audit-root DeepSeek-root）的产物，读取会污染你的独立性。
 
 **你只能读以下源头文档**：
 - `pr/20260728-harness-final/FINAL-REPORT.md`（被审对象）
@@ -38,7 +38,7 @@
 **报告路径**（必写，引擎验证用）:
 `C:/Users/sir_c/.proma-pro/agent-workspaces/default/.context/trees/audit2/deliverables/D{N}-<dimension>.md`
 
-写完后再 `cp` 一份到 `D:/Codes/tree-harness/audit-20260728/glm-root/D{N}-<dimension>.md`（最终交付位置，用户看这个）。两份都要有。
+写完后再 `cp` 一份到 `D:/Codes/proma-patches/audit-20260728/glm-root/D{N}-<dimension>.md`（最终交付位置，用户看这个）。两份都要有。
 
 **报告格式**（强制）:
 ```markdown

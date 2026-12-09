@@ -34,14 +34,14 @@
 
 **位置**: FINAL-REPORT.md §二 L29 "macp3 (MiniMax 签字) 68 ← 基线，权威"
 
-**问题**: macp3 实战归档 **不存在于** `D:/Codes/tree-harness/pr/` 目录下。可查归档最早为 macp6（`pr/20260727-macp6/`），macp7/9/10/11 齐全但 macp3 缺失。C1 演进链的"权威基线"完全依赖 macp10 X-c1-revote.md §4.3 中的一句话背书：
+**问题**: macp3 实战归档 **不存在于** `D:/Codes/proma-patches/pr/` 目录下。可查归档最早为 macp6（`pr/20260727-macp6/`），macp7/9/10/11 齐全但 macp3 缺失。C1 演进链的"权威基线"完全依赖 macp10 X-c1-revote.md §4.3 中的一句话背书：
 
 > macp10 X-c1-revote.md L95: `macp3 终评 | MiniMax-M3 | 异厂商 | ✅ | 68 | 低（基线，权威）`
 
 此声称来自 macp10 MiniMax auditor（cb05aadd），该 auditor 本身是可信的 — 但它只能证明"我被告知 macp3=68"，不能证明 macp3 的真实 auditor session 归属。
 
 **证据**:
-- `ls D:/Codes/tree-harness/pr/` → macp6, macp7, macp9, macp10, macp11（无 macp3）
+- `ls D:/Codes/proma-patches/pr/` → macp6, macp7, macp9, macp10, macp11（无 macp3）
 - FINAL-REPORT.md §六 归档清单仅列 macp6/7/9/10/11，不含 macp3
 - macp3 auditor session ID / 报告 / 探针 / 签字文件 **全部不可查**
 - macp2 教训（GLM 自评 70→MiniMax 下调 47）恰恰说明必须独立验证基线

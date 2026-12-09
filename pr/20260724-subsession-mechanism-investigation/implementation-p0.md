@@ -10,7 +10,7 @@
 ### 补丁 Q 位置
 
 - 插入位置：补丁 P（pi customTools 注入）之后、补丁 B（API 桥接）之前
-- 文件：`D:/Codes/tree-harness/apply-patches.sh`
+- 文件：`D:/Codes/proma-patches/apply-patches.sh`
 
 ### 完整 sed 命令
 

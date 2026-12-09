@@ -25,7 +25,7 @@
 | commander session | `124ccb14-5a38-45bc-8112-e894e9c4fd36`（= root.session_id / 信任锚）|
 | tree_id | `e2e03`（纯字母数字，prefix=e2e03）|
 | 源材料暂存 | pro `workspace-files/.context/e2e03-sources/`（ARCHITECTURE.md 530 行 + API.md 845 行 + design-files-mapping 230 行，由编排方 cp 进 pro 供 worker 读取）|
-| 产物落点 | pro 树 deliverables → 中转到 `D:/codes/tree-harness/03_ARCHITECTURE/`（pro 无 D:/codes 访问权，编排方中转）|
+| 产物落点 | pro 树 deliverables → 中转到 `D:/codes/proma-patches/03_ARCHITECTURE/`（pro 无 D:/codes 访问权，编排方中转）|
 | 约束 | 不改引擎/patches/SKILL/源码（367/0 基线不动）；max_sessions 50；SubAgent 仅进程内 Agent 工具 |
 
 ---
@@ -75,7 +75,7 @@
 
 ---
 
-## 四、产出质量（3 份形式化产物，已落 `D:/codes/tree-harness/03_ARCHITECTURE/`）
+## 四、产出质量（3 份形式化产物，已落 `D:/codes/proma-patches/03_ARCHITECTURE/`）
 
 | 产物 | 行数 | 字节 | 规格 | 质评 |
 |---|---|---|---|---|
@@ -164,5 +164,5 @@ ARCHITECTURE.md §3.1 表标 pro userData=`~/.proma-pro/` **过时**；CLAUDE.md
 
 最大收获是**方法学纠偏**（§8.1）：监督 tree-system 当以 tree-state 文件通道为 ground truth，API 消息可见性不可靠。此教训已入 CLAUDE.md / note。
 
-**产物**：`D:/codes/tree-harness/03_ARCHITECTURE/{class-diagram.puml, data-model.md, sequence-diagrams/0[1-4]-*.puml}`（6 文件）。
+**产物**：`D:/codes/proma-patches/03_ARCHITECTURE/{class-diagram.puml, data-model.md, sequence-diagrams/0[1-4]-*.puml}`（6 文件）。
 **原始 tree-state**：`~/.proma-dev/.../trees/e2e03/tree-state.json`（5 leaf 全 done，write_count=35）。

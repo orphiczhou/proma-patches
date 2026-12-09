@@ -3,13 +3,13 @@
 > **交接给**：本工作区（Proma改造探索）新会话，模型 GLM-5.2，用子 Agent 群持续改进
 > **发起**：2026-07-09 10:10，会话 bcc88fc5
 > **任务性质**：基于 audtest Pro 端到端测试报告，修复发现的引擎 bug + 复测
-> **项目位置**：`D:/codes/tree-harness/`（git 仓，分支 `release-0.13.16-hardening`，上次 commit 3852c61/facea23）
+> **项目位置**：`D:/codes/proma-patches/`（git 仓，分支 `release-0.13.16-hardening`，上次 commit 3852c61/facea23）
 
 ---
 
 ## 一、背景：P0a/P0b/P1b 已落地 + Pro 测试回来
 
-上一轮（2026-07-08）已完成 P0a（auditor role）+ P0b（TaoWatcher 收窄）+ P1b（fix_evidence），本地全量 90/90 绿，commit 3852c61，部署 Pro。用户重启 Pro 后派指挥官（e954cf56）+ 观察者（b1f6efb8）端到端测试，测试材料在 `D:/codes/tree-harness/audtest-test-materials-2026-07-09/`（7 份报告）。
+上一轮（2026-07-08）已完成 P0a（auditor role）+ P0b（TaoWatcher 收窄）+ P1b（fix_evidence），本地全量 90/90 绿，commit 3852c61，部署 Pro。用户重启 Pro 后派指挥官（e954cf56）+ 观察者（b1f6efb8）端到端测试，测试材料在 `D:/codes/proma-patches/audtest-test-materials-2026-07-09/`（7 份报告）。
 
 **测试结论**：❌ 端到端核心目标失败（P0a auditor 完整 done 路径未跑通），但 ✅ 单元验证 4/5 通过 + ✅✅ P0b 噪音降低完全通过 + 发现 3 个真实引擎 bug（含 1 个 macp2 加固漏洞 BUG-2）。
 
@@ -112,15 +112,15 @@ if (callerSessionId && role !== 'root') {
 
 | 内容 | 路径 |
 |---|---|
-| 测试材料（7 份报告） | `D:/codes/tree-harness/audtest-test-materials-2026-07-09/`（00-README 是索引） |
+| 测试材料（7 份报告） | `D:/codes/proma-patches/audtest-test-materials-2026-07-09/`（00-README 是索引） |
 | audtest tree-state | `C:/Users/sir_c/.proma-dev/agent-workspaces/default/.context/trees/audtest/` |
-| engine | `D:/codes/tree-harness/tree-engine.cjs`（git 源 = workspace-files = Pro dist，md5 一致） |
-| SKILL | `D:/codes/tree-harness/skills/tree-{commander,worker}/SKILL.md` |
-| 上次交付报告 | `D:/codes/tree-harness/.context/active/harness-improvement-delivery-2026-07-08.md` |
-| P0a 设计 spec | `D:/codes/tree-harness/.context/active/p0a-auditor-role-design-2026-07-08.md` |
+| engine | `D:/codes/proma-patches/tree-engine.cjs`（git 源 = workspace-files = Pro dist，md5 一致） |
+| SKILL | `D:/codes/proma-patches/skills/tree-{commander,worker}/SKILL.md` |
+| 上次交付报告 | `D:/codes/proma-patches/.context/active/harness-improvement-delivery-2026-07-08.md` |
+| P0a 设计 spec | `D:/codes/proma-patches/.context/active/p0a-auditor-role-design-2026-07-08.md` |
 | 测试基线（不可破） | `subagent-lifecycle-test.cjs`(30) + `p0-3-status-transition-test.cjs`(19) + `iss003-review-gate-test.cjs`(13) + `auditor-role-test.cjs`(20) + `p1b-fix-evidence-test.cjs`(8) = 90/90 |
 | Pro engine/SKILL/patches | `D:/Proma-dev/resources/app/dist/` + `~/.proma-dev/agent-workspaces/default/skills/`（备份 .bak-pre-auditor-role-20260708） |
-| CLAUDE.md（P0 教训） | `D:/codes/tree-harness/CLAUDE.md` |
+| CLAUDE.md（P0 教训） | `D:/codes/proma-patches/CLAUDE.md` |
 
 ---
 

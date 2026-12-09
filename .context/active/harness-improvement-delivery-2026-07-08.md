@@ -19,7 +19,7 @@ V4 独立门在 auditor role 缺位时硬启动 → agent 用 commander/worker �
 ### 关键设计决策
 **resolveAuditorIndep 不改** —— 现有 root trust anchor（行 2432-2446：root 可担任任意非 root leaf 的 auditor）天然支持 root 给 auditor leaf 背书 audit_gate=pass；通用路径（行 2467-2490）支持上级 auditor 背书下级。auditor 自审被行 2478 拦。→ engine 改动从报告估的 500-700 行降到 ~120 行。
 
-### engine 改动（D:/codes/tree-harness/tree-engine.cjs）
+### engine 改动（D:/codes/proma-patches/tree-engine.cjs）
 1. ROLE_ENUM 加 'auditor'（行 84）
 2. cmdLeafAdd audit_gate verdict：auditor='required'（行 1041，不能自审）
 3. cmdLeafSetStatus done 门禁：`if(!isAuditor)` 包裹 milestone/expect_outputs/deliverables + brief_echo+done 扩展到 auditor（简化协议）

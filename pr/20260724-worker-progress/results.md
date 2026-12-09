@@ -68,6 +68,6 @@ worker 写首条 brief_echo（复述理解）时，status 自动 `pending_brief 
 
 ## 6. 交付物
 
-- `D:/Codes/tree-harness/tree-engine.cjs`（EVENT_TYPE_ENUM +progress + cmdEventAppend brief_echo→active）
-- `D:/Codes/tree-harness/pr/20260724-worker-progress/{design.md, results.md, test-p11.cjs}`
+- `D:/Codes/proma-patches/tree-engine.cjs`（EVENT_TYPE_ENUM +progress + cmdEventAppend brief_echo→active）
+- `D:/Codes/proma-patches/pr/20260724-worker-progress/{design.md, results.md, test-p11.cjs}`
 - `C:/Users/sir_c/.proma/agent-workspaces/proma/skills/tree-commander/SKILL.md`（v2.8）

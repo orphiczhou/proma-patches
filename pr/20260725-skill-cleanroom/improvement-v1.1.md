@@ -45,8 +45,8 @@
 | 1 | `CLAUDE.md` | `C:/Users/sir_c/.proma/agent-workspaces/proma/CLAUDE.md` |
 | 1 | `.claude/memory/MEMORY.md` | `C:/Users/sir_c/.proma/agent-workspaces/proma/.claude/memory/MEMORY.md` |
 | 2 | `workspace-files/.context/handoff-*.md` | `ls C:/Users/sir_c/.proma/agent-workspaces/proma/workspace-files/.context/handoff-*.md` |
-| 2 | `tests/` | `D:/Codes/tree-harness/tests/` |
-| 2 | `D:/Codes/tree-harness/pr/` 最新 | `ls -t D:/Codes/tree-harness/pr/` 找最新日期目录 |
+| 2 | `tests/` | `D:/Codes/proma-patches/tests/` |
+| 2 | `D:/Codes/proma-patches/pr/` 最新 | `ls -t D:/Codes/proma-patches/pr/` 找最新日期目录 |
 
 并在 §10 开头新增路径前缀提示：
 ```markdown
@@ -104,7 +104,7 @@
 
 - **步骤 3 检查部署**：
   - `mcp__remote-session__remote_discover_instances({refresh: true})`
-  - `diff D:/Codes/tree-harness/tree-engine.cjs D:/Proma-dev/resources/app/dist/tree-engine.cjs`
+  - `diff D:/Codes/proma-patches/tree-engine.cjs D:/Proma-dev/resources/app/dist/tree-engine.cjs`
   - `grep '^version:' ...  /skills/tree-commander/SKILL.md`
   - `diff .../skills/tree-commander/SKILL.md .../pro/.../SKILL.md`（查 pro 同步）
 - **步骤 4 看进度**：给 `remote_list_messages` 调用 + 关键字（done / blocked / error / milestone / evaluation）
@@ -132,18 +132,18 @@
 ### 🔴 工程 E1/E2：§9 + §0 修正 tree-auditor 路径
 
 **问题**：§9 声称 release 工作区 skills 包含 `tree-auditor`，实际 `ls` 确认不存在。tree-auditor 实际在：
-- `D:/Codes/tree-harness/skills/tree-auditor/`（git-tracked source）
+- `D:/Codes/proma-patches/skills/tree-auditor/`（git-tracked source）
 - `C:/Users/sir_c/.proma-pro/agent-workspaces/default/skills/tree-auditor/`（pro 实例）
 
 **改动**：
-- §0 related：`tree-auditor SKILL v1.0（审计手册）` → 加注 `位于 D:/Codes/tree-harness/skills/tree-auditor/ + pro 实例 skills，不在 release 工作区 skills`
+- §0 related：`tree-auditor SKILL v1.0（审计手册）` → 加注 `位于 D:/Codes/proma-patches/skills/tree-auditor/ + pro 实例 skills，不在 release 工作区 skills`
 - §9 SKILL 段落：拆分 release 路径（移除 tree-auditor）+ 新增 tree-auditor 独立路径行
 
 ---
 
 ### 🔴 工程 E3：§9 补充 tree-harness/skills/
 
-**问题**：§9 未提及 `D:/Codes/tree-harness/skills/` 目录（含 tree-commander/worker/auditor/session-management 的 git-tracked 副本），这是引擎 SKILL 的权威源之一。
+**问题**：§9 未提及 `D:/Codes/proma-patches/skills/` 目录（含 tree-commander/worker/auditor/session-management 的 git-tracked 副本），这是引擎 SKILL 的权威源之一。
 
 **改动**：在 §9 "改造工程"段落新增：
 ```markdown
@@ -223,7 +223,7 @@ cp C:/Users/sir_c/.proma/agent-workspaces/proma/skills/tree-iterative-developmen
 |------|------|
 | `C:/Users/sir_c/.proma/agent-workspaces/proma/skills/tree-iterative-development/SKILL.md` | 修改（release source，v1.0→v1.1） |
 | `C:/Users/sir_c/.proma-pro/agent-workspaces/default/skills/tree-iterative-development/SKILL.md` | 同步（cp from release） |
-| `D:/Codes/tree-harness/pr/20260725-skill-cleanroom/improvement-v1.1.md` | 新建（本报告） |
+| `D:/Codes/proma-patches/pr/20260725-skill-cleanroom/improvement-v1.1.md` | 新建（本报告） |
 
 ---
 

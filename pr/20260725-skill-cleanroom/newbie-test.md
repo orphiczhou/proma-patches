@@ -35,8 +35,8 @@
 | 项目 | 理解度 | 详情 |
 |------|--------|------|
 | `workspace-files/.context/handoff-*.md` | ⚠️ 模糊 | **相对路径**。§9 写 `workspace-files/.context/handoff-*.md`。新人不知道 `workspace-files/` 相对于哪个根目录。合理猜测是 workspace 根目录下的子目录：`C:/Users/sir_c/.proma/agent-workspaces/proma/workspace-files/.context/handoff-*.md`。但 skill 从未明确写出这个绝对路径 |
-| `D:/Codes/tree-harness/pr/` 最新 | ✅ 清晰 | 绝对路径，`ls` 即可找最新 |
-| `tests/` | ⚠️ 模糊 | **相对路径**。§10 写 `tests/`，但没说是相对于哪的。§9 提到 `D:/Codes/tree-harness/tests/`，所以新人需要推断 `tests/` 指的是 tree-harness 下的 tests。但 §10 自身没交代 |
+| `D:/Codes/proma-patches/pr/` 最新 | ✅ 清晰 | 绝对路径，`ls` 即可找最新 |
+| `tests/` | ⚠️ 模糊 | **相对路径**。§10 写 `tests/`，但没说是相对于哪的。§9 提到 `D:/Codes/proma-patches/tests/`，所以新人需要推断 `tests/` 指的是 tree-harness 下的 tests。但 §10 自身没交代 |
 
 **卡点**:
 - handoff 路径不全：`workspace-files/` 基目录需推断
@@ -92,7 +92,7 @@
 | 1 | **macp** | 15+ | ❌ | **skill 核心概念但从未定义**。从上下文猜测是"树形任务实战"的代号，但 macp 是什么的缩写？为什么叫 macp？macp/macp2/macp3 的关系是顺序迭代还是不同项目？ |
 | 2 | **星形退化 (star degradation)** | 3 | ⚠️ | §6 略作解释："root 不越级 leaf_add worker"。但具体表现是什么？root 直接加 leaf 会发生什么？为什么叫星形？ |
 | 3 | **A/B/C 链** | 5 | ❌ | §1.1 提到"3 层树 A/B/C 链"，§7 提到"B 链（judge）"、"A/C 链（GLM）"。这些"链"是 tree 的分支？还是消息链路？还是角色链（coder/judge）？从 §1.1 "coder/judge 接 LLM（3 层树 A/B/C 链）"大概猜到 coder 是 A 链、judge 是 B 链，但 C 链是什么？从来没有解释 |
-| 4 | **tree-harness** | 频繁 | ⚠️ | §9 给了路径 `D:/Codes/tree-harness/`。知道在哪，但不知道它是什么（引擎补丁项目？测试框架？） |
+| 4 | **tree-harness** | 频繁 | ⚠️ | §9 给了路径 `D:/Codes/proma-patches/`。知道在哪，但不知道它是什么（引擎补丁项目？测试框架？） |
 | 5 | **multi-agent-collab-platform** | 多次 | ⚠️ | §9 给了路径 `D:/Codes/multi-agent-collab-platform/`。知道在哪，但不清楚它跟 tree-harness 的关系（tree-harness 改造 Proma 引擎、collab-platform 是用引擎的项目？） |
 | 6 | **Proma 实例颜色** | 3 | ❌ | §3 说 release=Proma-blue, dev=white, pro=green。这些颜色是什么？UI 中的主题色？只是视觉标识？新人无法验证 |
 | 7 | **ISOLATED=1** | 2 | ❌ | §3 说 `PROMA_INSTANCE_ISOLATED=1`。这是什么环境变量？起什么作用？为什么需要？ |
@@ -114,7 +114,7 @@
 |---|-----------------|-------------|-------------------|------|
 | 1 | `.claude/memory/MEMORY.md` | §10 步骤1, §9 | `C:/Users/sir_c/.proma/agent-workspaces/proma/.claude/memory/MEMORY.md`（推测） | **相对路径无基目录**。skill 从未写绝对路径。而且 session cwd 下也有 `.claude/` 可能，易混淆 |
 | 2 | `workspace-files/.context/handoff-*.md` | §10 步骤2, §9 | `C:/Users/sir_c/.proma/agent-workspaces/proma/workspace-files/.context/handoff-*.md`（推测） | 同上。`workspace-files/` 基目录需推断 |
-| 3 | `tests/` | §10 步骤2 | `D:/Codes/tree-harness/tests/`（从 §9 推断） | §10 自身不交代基目录 |
+| 3 | `tests/` | §10 步骤2 | `D:/Codes/proma-patches/tests/`（从 §9 推断） | §10 自身不交代基目录 |
 | 4 | `06_TESTS/macpN-tree-evaluation` | §1, §5 | `D:/Codes/multi-agent-collab-platform/06_TESTS/`（从 §9 推断） | 同上 |
 | 5 | `tree-commander SKILL v2.9.2` | §0, §6 | `C:/Users/sir_c/.proma/agent-workspaces/proma/skills/tree-commander/SKILL.md`（从 §9 推断） | skill 引用其他 skill 的章节（如"SKILL §4 Step2.1"），但新人没有这些 skill |
 | 6 | `tree-worker SKILL v2.6` | §0, §6 | `C:/Users/sir_c/.proma/agent-workspaces/proma/skills/tree-worker/SKILL.md`（从 §9 推断） | 同上 |
@@ -202,7 +202,7 @@
 | # | 建议 | 涉及章节 |
 |---|------|---------|
 | **P0-1** | **定义 "macp"**：在 §1 开头加一句 "macp = Multi-Agent Collaboration Platform 树形实战（代号），每轮 macp 是一次完整端到端的树形任务执行+评估+改进迭代"。这是全文最核心的术语，但从未定义 | §1 |
-| **P0-2** | **§10 每步补绝对路径**：步骤 1 写 `CLAUDE.md` → 改为 `C:/Users/sir_c/.proma/agent-workspaces/proma/CLAUDE.md`；步骤 1 写 `.claude/memory/MEMORY.md` → 补全绝对路径；步骤 2 写 `tests/` → 改为 `D:/Codes/tree-harness/tests/`。新人不应该需要跳到 §9 去拼路径 | §10 |
+| **P0-2** | **§10 每步补绝对路径**：步骤 1 写 `CLAUDE.md` → 改为 `C:/Users/sir_c/.proma/agent-workspaces/proma/CLAUDE.md`；步骤 1 写 `.claude/memory/MEMORY.md` → 补全绝对路径；步骤 2 写 `tests/` → 改为 `D:/Codes/proma-patches/tests/`。新人不应该需要跳到 §9 去拼路径 | §10 |
 | **P0-3** | **统一工具名**：全文统一使用完整 MCP 工具名格式 `mcp__server__tool`。在 §0 或 §2 开头加一个"工具名速查表"，列出每个简写对应的完整工具名及关键参数：(1) `remote_create_session(pro)` → `mcp__remote-session__remote_create_session({instance: "pro"})` (2) `remote_list_messages` → `mcp__remote-session__remote_list_messages({sessionId})` (3) `remote_send_message` → `mcp__remote-session__remote_send_message({...})` (4) `mcp__session__create_session` → 完整参数 | §2, §10 |
 | **P0-4** | **加"前置依赖"小节**：在 §0 或 §10 前明确列出：(a) 本 skill 需要哪些 MCP 服务器（remote-session, session, tree, automation）(b) 如何验证这些 MCP 工具可用（检查 workspace_state）(c) 如果不可用该怎么办（联系用户启用？退而用什么？） | §0 或 §10 |
 
@@ -211,7 +211,7 @@
 | # | 建议 | 涉及章节 |
 |---|------|---------|
 | **P1-1** | **解释核心概念**（新人词汇表）：在 §1 或独立小节中加一个"术语表"：(a) A/B/C 链是什么（coder 链 / judge 链 / ？）(b) 星形退化是什么（root 越过 commander 直接给 worker 发 leaf_add）(c) drift 是什么（tree 系统的可恢复错误自动记录）(d) PENDING_ROOT 是什么（tree 初始化时 root 节点等待确认的状态）(e) Gap B 是什么 | §1, §6, §11 |
-| **P1-2** | **§10 步骤 3 "检查部署"给可执行命令**：不要只说"检查 dist + SKILL 版本"，给出：(a) `cat D:/Proma-dev/resources/app/dist/tree-engine.cjs | head -5` 看版本注释 (b) `diff D:/Codes/tree-harness/tree-engine.cjs D:/Proma-dev/resources/app/dist/tree-engine.cjs` 看是否同步 (c) 检查 SKILL 版本的命令 | §10 |
+| **P1-2** | **§10 步骤 3 "检查部署"给可执行命令**：不要只说"检查 dist + SKILL 版本"，给出：(a) `cat D:/Proma-dev/resources/app/dist/tree-engine.cjs | head -5` 看版本注释 (b) `diff D:/Codes/proma-patches/tree-engine.cjs D:/Proma-dev/resources/app/dist/tree-engine.cjs` 看是否同步 (c) 检查 SKILL 版本的命令 | §10 |
 | **P1-3** | **§10 步骤 4 "看进度"给出判断标准**：不要只说"看进度"，给出：(a) 调 `remote_list_messages` 拿最近 N 条消息 (b) 在消息中找什么关键字（done / blocked / error / milestone）(c) 如何判断指挥官/观察员是否卡住 | §10 |
 | **P1-4** | **§10 步骤 5 每个选项给具体指令**：(a) "继续观察" → 用什么工具给观察员发什么 (b) "回收评估" → 用 `remote_get_messages` 把观察员的改进建议拉回 release (c) "拉团队改进" → 跳到 §5 执行 (d) "新一轮 macp" → 跳到 tree-commander skill | §10 |
 | **P1-5** | **§6 不要引用其他 skill 的具体章节号**：改为在 §6 内直接写约束内容和执行方法，而不是 "SKILL §4 Step2.1 已教"（新人没那些 skill）。或者在最前面加一句 "本 skill 假设你已加载 tree-commander 和 tree-worker skill；如果没有，先去加载它们" | §6 |

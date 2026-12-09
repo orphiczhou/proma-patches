@@ -46,7 +46,7 @@ node tree-engine.cjs init test-p02 --root-brief {} --root-dod {}
 
 ## 5. 部署状态
 
-- source: D:/Codes/tree-harness/tree-engine.cjs ✅
+- source: D:/Codes/proma-patches/tree-engine.cjs ✅
 - deploy: D:/Proma-dev/resources/app/dist/tree-engine.cjs ✅
 - dev (Proma-white): 重启完成 ✅
 - pro (Proma-green): 重启完成 ✅

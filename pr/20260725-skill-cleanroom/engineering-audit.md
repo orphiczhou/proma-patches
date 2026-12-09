@@ -13,13 +13,13 @@
 
 | skill 声明的路径 | 实际存在？ | 证据 |
 |-----------------|-----------|------|
-| `D:/Codes/tree-harness/tree-engine.cjs` | ✅ | 存在（5425 行） |
-| `D:/Codes/tree-harness/proma-dev-patches.cjs` | ✅ | 存在（3346 行） |
-| `D:/Codes/tree-harness/apply-patches.sh` | ✅ | 存在 |
-| `D:/Codes/tree-harness/pr/` | ✅ | 存在（含 12 个子目录） |
-| `D:/Codes/tree-harness/tests/` | ✅ | 存在（001/002/003） |
-| `D:/Codes/tree-harness/restart-dev.ps1` | ✅ | 存在，含 `PROMA_INSTANCE_ISOLATED=1` |
-| `D:/Codes/tree-harness/restart-pro.ps1` | ✅ | 存在，含 `PROMA_INSTANCE_ISOLATED=1` |
+| `D:/Codes/proma-patches/tree-engine.cjs` | ✅ | 存在（5425 行） |
+| `D:/Codes/proma-patches/proma-dev-patches.cjs` | ✅ | 存在（3346 行） |
+| `D:/Codes/proma-patches/apply-patches.sh` | ✅ | 存在 |
+| `D:/Codes/proma-patches/pr/` | ✅ | 存在（含 12 个子目录） |
+| `D:/Codes/proma-patches/tests/` | ✅ | 存在（001/002/003） |
+| `D:/Codes/proma-patches/restart-dev.ps1` | ✅ | 存在，含 `PROMA_INSTANCE_ISOLATED=1` |
+| `D:/Codes/proma-patches/restart-pro.ps1` | ✅ | 存在，含 `PROMA_INSTANCE_ISOLATED=1` |
 | `D:/Proma-dev/resources/app/dist/main.cjs` | ✅ | 存在 |
 | `D:/Proma-dev/resources/app/dist/tree-engine.cjs` | ✅ | 存在 |
 | `D:/Proma-dev/resources/app/dist/proma-dev-patches.cjs` | ✅ | 存在 |
@@ -37,7 +37,7 @@
 
 | skill 声明的路径 | 实际 | 问题 |
 |-----------------|------|------|
-| **§9**: `skills/{tree-commander,tree-worker,**tree-auditor**,tree-iterative-development}/` (release 工作区) | `tree-auditor/` **不存在**于 `C:/Users/sir_c/.proma/agent-workspaces/proma/skills/` | tree-auditor 实际在 `D:/Codes/tree-harness/skills/tree-auditor/` 和 `C:/Users/sir_c/.proma-pro/.../skills/tree-auditor/`，但不在 release 工作区 skills 目录 |
+| **§9**: `skills/{tree-commander,tree-worker,**tree-auditor**,tree-iterative-development}/` (release 工作区) | `tree-auditor/` **不存在**于 `C:/Users/sir_c/.proma/agent-workspaces/proma/skills/` | tree-auditor 实际在 `D:/Codes/proma-patches/skills/tree-auditor/` 和 `C:/Users/sir_c/.proma-pro/.../skills/tree-auditor/`，但不在 release 工作区 skills 目录 |
 
 > **注**: tree-harness 的 `skills/` 目录包含 `tree-commander`, `tree-worker`, `tree-auditor`, `session-management`，但**不含** `tree-iterative-development`（本 skill 仅存在于 release 工作区，符合其"meta-skill"定位）。
 
@@ -64,7 +64,7 @@
 | 命令/路径 | 验证 |
 |----------|------|
 | `tree-harness/launch-{dev,pro}.ps1` (CLAUDE.md 提及，skill 未提) | ✅ 存在。skill 只提及 restart 脚本是合理的（restart 覆盖 kill + relaunch 场景） |
-| `cd /d/Codes/tree-harness` (Git Bash 语法) | ✅ 正确（`/d/` = `D:\`） |
+| `cd /d/Codes/proma-patches` (Git Bash 语法) | ✅ 正确（`/d/` = `D:\`） |
 
 ---
 
@@ -113,7 +113,7 @@
 
 | 引用项 | 问题 |
 |-------|------|
-| **§0 related: tree-auditor SKILL v1.0** | tree-auditor 实际存在（v1.0），但 **不在 release 工作区** `skills/` 目录中。它位于 `D:/Codes/tree-harness/skills/tree-auditor/` 和 `C:/Users/sir_c/.proma-pro/.../skills/tree-auditor/`。§9 声称它在 release 工作区 skills 中，与事实不符。 |
+| **§0 related: tree-auditor SKILL v1.0** | tree-auditor 实际存在（v1.0），但 **不在 release 工作区** `skills/` 目录中。它位于 `D:/Codes/proma-patches/skills/tree-auditor/` 和 `C:/Users/sir_c/.proma-pro/.../skills/tree-auditor/`。§9 声称它在 release 工作区 skills 中，与事实不符。 |
 
 ### 需验证 ⚠️
 
@@ -181,14 +181,14 @@
 
 | # | 位置 | 类型 | 问题 | 证据 |
 |---|------|------|------|------|
-| **E1** | §9 SKILL 段落 | 路径错误 | 声称 release 工作区 skills 包含 `tree-auditor`，实际不存在 | `ls C:/Users/.../proma/skills/` → 有 tree-commander/worker/iterative，**无 tree-auditor**。tree-auditor 实际在 `D:/Codes/tree-harness/skills/tree-auditor/` 和 pro 实例 skills 中 |
+| **E1** | §9 SKILL 段落 | 路径错误 | 声称 release 工作区 skills 包含 `tree-auditor`，实际不存在 | `ls C:/Users/.../proma/skills/` → 有 tree-commander/worker/iterative，**无 tree-auditor**。tree-auditor 实际在 `D:/Codes/proma-patches/skills/tree-auditor/` 和 pro 实例 skills 中 |
 | **E2** | §0 related | 引用歧义 | `tree-auditor SKILL v1.0` 作为 related skill 列出，但该 skill 不在 release 工作区，接力会话的新 Agent 按 §9 路径找不到 | 同上 |
 
 ### 🟡 中等（版本/边界描述不准）
 
 | # | 位置 | 类型 | 问题 | 证据 |
 |---|------|------|------|------|
-| **E3** | §9 文件索引 | 不完整 | 未提及 `tree-harness/skills/` 目录（含 tree-commander/worker/auditor 的 git-tracked 副本）。该目录是引擎 SKILL 的权威源（tree-harness CLAUDE.md 引用它），与工作区 skills 是不同副本 | `D:/Codes/tree-harness/skills/` → tree-commander, tree-worker, tree-auditor, session-management |
+| **E3** | §9 文件索引 | 不完整 | 未提及 `tree-harness/skills/` 目录（含 tree-commander/worker/auditor 的 git-tracked 副本）。该目录是引擎 SKILL 的权威源（tree-harness CLAUDE.md 引用它），与工作区 skills 是不同副本 | `D:/Codes/proma-patches/skills/` → tree-commander, tree-worker, tree-auditor, session-management |
 | **E4** | §4.1 | 交叉引用 | "CLAUDE.md 允许"（直接 sed dist）指向的是 Proma 工作区 CLAUDE.md 的规则，但 skill 本身的 CLAUDE.md 引用未明确是哪个 CLAUDE.md（tree-harness 的 CLAUDE.md 还是 Proma 工作区的 CLAUDE.md） | Proma 工作区 CLAUDE.md 说 "main.cjs 改动用 sed（apply-patches.sh 补丁）或直接 Edit 部署版"；tree-harness CLAUDE.md 强调 apply-patches.sh 编排。两者存在但不冲突 |
 
 ### 🟢 轻微（可读性/健壮性）
@@ -212,7 +212,7 @@
 **修正为**:
 ```markdown
 - release（source）：`C:/Users/sir_c/.proma/agent-workspaces/proma/skills/{tree-commander,tree-worker,tree-iterative-development}/`
-- tree-auditor：`D:/Codes/tree-harness/skills/tree-auditor/`（git-tracked 副本）+ `C:/Users/sir_c/.proma-pro/agent-workspaces/default/skills/tree-auditor/`（pro 实例同步）
+- tree-auditor：`D:/Codes/proma-patches/skills/tree-auditor/`（git-tracked 副本）+ `C:/Users/sir_c/.proma-pro/agent-workspaces/default/skills/tree-auditor/`（pro 实例同步）
 ```
 
 ### 2. 🔴 修正 §0 related 引用说明（E2）
@@ -226,7 +226,7 @@ related:
 **修正为**（加注）:
 ```yaml
 related:
-  - tree-auditor SKILL v1.0（审计手册，位于 D:/Codes/tree-harness/skills/tree-auditor/ + pro 实例 skills，不在 release 工作区 skills）
+  - tree-auditor SKILL v1.0（审计手册，位于 D:/Codes/proma-patches/skills/tree-auditor/ + pro 实例 skills，不在 release 工作区 skills）
 ```
 
 ### 3. 🟡 补充 §9 缺失的 tree-harness/skills/ 路径（E3）

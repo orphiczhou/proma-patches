@@ -2,7 +2,7 @@
 
 > **审计指挥官**: audit2-root (GLM-5.2, ZLM-CodingPlan 渠道, session=bf983cca-cd23-4406-adfb-25186c4e7c6a)
 > **异厂商签字 auditor**: audit2-X-auditor (MiniMax-M3, MiniMax-CodingPlan 渠道, session=2282d381) — 详见 `auditor-signoff.md`
-> **审计对象**: `D:/Codes/tree-harness/pr/20260728-harness-final/FINAL-REPORT.md` 自评 7/7 ✅ + C1=86/100
+> **审计对象**: `D:/Codes/proma-patches/pr/20260728-harness-final/FINAL-REPORT.md` 自评 7/7 ✅ + C1=86/100
 > **审计日期**: 2026-07-28
 > **审计性质**: 对抗性独立审计（不盲信 FINAL-REPORT 自评，macp2 教训：GLM 自评 70 → MiniMax 复评 47）
 > **树结构**: audit2 树，2-layer（root → 6 维度 audit-worker + 1 异厂商 auditor），8 leaves，国内三家顶模（GLM-5.2 / DeepSeek-v4-pro / MiniMax-M3）+ 双核心（claude 渐变 GLM / pi 渐变 DeepSeek+MiniMax）
@@ -106,7 +106,7 @@ D4-F1 RED 称"macp3 C1=68 基线不可验证 — 归档缺失"。**auditor 异�
 
 ### 2.2 独立性硬规则（全程遵守）
 
-🔴 所有 7 个审计 leaf 被明确指示**绝不读** `D:/Codes/tree-harness/audit-20260728/` 根目录的任何 .md 文件 — 因检测到**并行审计会话**（audit-root，DeepSeek-v4-pro root，tree_id=audit，早 11 分钟启动）已将 D1/D3/D5 报告落到该目录。读并行产物会污染本审计的独立性。6 worker + auditor 全部在 done event self_check 中声明"仅读源头文档白名单，未读并行审计产物"。
+🔴 所有 7 个审计 leaf 被明确指示**绝不读** `D:/Codes/proma-patches/audit-20260728/` 根目录的任何 .md 文件 — 因检测到**并行审计会话**（audit-root，DeepSeek-v4-pro root，tree_id=audit，早 11 分钟启动）已将 D1/D3/D5 报告落到该目录。读并行产物会污染本审计的独立性。6 worker + auditor 全部在 done event self_check 中声明"仅读源头文档白名单，未读并行审计产物"。
 
 ### 2.3 源头文档白名单（worker 只读这些）
 
@@ -231,7 +231,7 @@ D4-F1 RED 称"macp3 C1=68 基线不可验证 — 归档缺失"。**auditor 异�
 | 4 | 项目层 4 缺陷全修 + C1 85+ | **PARTIAL** | 4 缺陷代码真修（D5 F1-F4 GREEN，src file:line 实证：proma-cloud-llm-client.ts:399-445 / coder-engine-stub.ts:558-578 等）；但 C1=86 含未扣分 CLI 后门 + 基线悬空（D4 F1）+ Sandbox L1 scope 争议（D5 F5 YELLOW） | 4 缺陷真修 ✓，但 C1=86 分数本身虚高 |
 | 5 | C1 权威复评 85+（MiniMax 异厂商签字） | **PARTIAL** | macp10/11 X-auditor 独立性真实（D4 F6 GREEN — session cb05aadd/22b8407c MiniMax-M3 ≠ GLM workers）；但 macp3 C1=68 基线不可验证（D4 F1 RED），演进链基线悬空 | 签字机制有效 ✓，但基线断链使绝对分数打折 |
 | 6 | 综合实战验证 | **PARTIAL** | macp7-11 五轮实战有改进；但 §3.6 CLI 兜底实为 P0 后门（D2+D6 RED），把后门当资产列入"完成标准"是严重低估；macp11 root idle 第三起复发（D4 F4） | 含后门当资产 + 平台根因未修 |
-| 7 | tree-iterative-development 终版 + 归档 | **PARTIAL** | SKILL v1.4 存在于 `.proma-pro/skills/`；但源目录 `D:/Codes/tree-harness/skills/tree-iterative-development/` **不存在**（D1 F6 YELLOW）— 违反 CLAUDE.md"权威源=tree-harness/"原则 | 部署端有，源端缺位（部署同步 bug 嫌疑） |
+| 7 | tree-iterative-development 终版 + 归档 | **PARTIAL** | SKILL v1.4 存在于 `.proma-pro/skills/`；但源目录 `D:/Codes/proma-patches/skills/tree-iterative-development/` **不存在**（D1 F6 YELLOW）— 违反 CLAUDE.md"权威源=tree-harness/"原则 | 部署端有，源端缺位（部署同步 bug 嫌疑） |
 
 **7/7 真实达成**: **0/7 完全 PASS，7/7 PARTIAL，0/7 FAIL**。FINAL-REPORT 自评"7/7 ✅ 全达成"过度宣称。各项均有实质工作（非 FAIL），但均欠完整（非 PASS）。
 
@@ -313,7 +313,7 @@ macp11 (MiniMax 复评) 86  ← +7 攻拖分项（GREEN，但含未扣分 CLI �
 | P2-7 | review_round 内容真实性引擎防御 | D6 F5 | 引擎自认"仅防格式伪造不防内容伪造"，需 reviewer session 实质内容校验 |
 | P2-8 | session_liveness 后台回收 | D6 F6 | 真实 session 失效（余额耗尽/超时）后 leaf 自动 inactive，防僵尸 auditor/僵尸 root |
 | P2-9 | audit_gate immutability | D6 F7 | pass 一旦写入不可重写/撤销，加签名链 |
-| P2-10 | tree-iterative-development 源目录补建 | D1 F6 | `D:/Codes/tree-harness/skills/tree-iterative-development/` 创建，符合"权威源=tree-harness/"原则 |
+| P2-10 | tree-iterative-development 源目录补建 | D1 F6 | `D:/Codes/proma-patches/skills/tree-iterative-development/` 创建，符合"权威源=tree-harness/"原则 |
 | P2-11 | 身份继承矩阵补全常用工具 | D3 F6 | §13.3b 矩阵加 tree_drift_append / tree_log_communication / tree_heartbeat_append 等 |
 
 ### Roadmap 优先级签字说明

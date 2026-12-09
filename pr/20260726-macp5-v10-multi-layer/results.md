@@ -110,5 +110,5 @@ commander 派生的所有 leaf（worker + auditor），commander 都不能配门
 ## 7. 交付物
 
 - `C:/Users/sir_c/.proma/agent-workspaces/proma/skills/tree-commander/SKILL.md`（v2.9.4）
-- `D:/Codes/tree-harness/pr/20260726-macp5-v10-multi-layer/`（design + results）
+- `D:/Codes/proma-patches/pr/20260726-macp5-v10-multi-layer/`（design + results）
 - pro 同步：`C:/Users/sir_c/.proma-pro/agent-workspaces/default/skills/tree-commander/SKILL.md`

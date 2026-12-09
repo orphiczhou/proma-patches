@@ -31,7 +31,7 @@ const path = require('path');
 const os = require('os');
 
 // ---- 引擎 require (权威源) ----
-const ENGINE_PATH = 'D:/codes/tree-harness/tree-engine.cjs';
+const ENGINE_PATH = 'D:/codes/proma-patches/tree-engine.cjs';
 const engine = require(ENGINE_PATH);
 
 // ---- 临时沙箱 ----

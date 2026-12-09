@@ -84,7 +84,7 @@
 
 ## 7. 交付物
 
-- `D:/Codes/tree-harness/tree-engine.cjs`（P0-B + P2-A）
+- `D:/Codes/proma-patches/tree-engine.cjs`（P0-B + P2-A）
 - `C:/Users/sir_c/.proma/agent-workspaces/proma/skills/tree-commander/SKILL.md`（v2.9.2）
 - `C:/Users/sir_c/.proma/agent-workspaces/proma/skills/tree-worker/SKILL.md`（v2.6）
-- `D:/Codes/tree-harness/pr/20260725-macp2-improvement-planning/`（summary + engine/skill/project-evaluation + skill-implementation + test-pa-engine + results）
+- `D:/Codes/proma-patches/pr/20260725-macp2-improvement-planning/`（summary + engine/skill/project-evaluation + skill-implementation + test-pa-engine + results）

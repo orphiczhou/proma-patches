@@ -23,7 +23,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const PATCHES_PATH = 'D:/codes/tree-harness/proma-dev-patches.cjs';
+const PATCHES_PATH = 'D:/codes/proma-patches/proma-dev-patches.cjs';
 
 // ============================================================
 // Task 1 mirror: agent 调用方工作区锁定 (create_session / fork_session Part B 共享语义)

@@ -193,9 +193,9 @@ session-management-skill.md
 
 ### 6.1 🔴 双 `.context` 漂移（新发现）
 
-- `D:/codes/tree-harness/.context/` 与 `~/.proma/.../workspace-files/.context/` **部分同源**（PROJECT-INDEX、待解决问题清单 md5 一致），但 **note.md 不同步**（tree-harness 版停在 07-07，workspace 版已到 07-09）。
+- `D:/codes/proma-patches/.context/` 与 `~/.proma/.../workspace-files/.context/` **部分同源**（PROJECT-INDEX、待解决问题清单 md5 一致），但 **note.md 不同步**（tree-harness 版停在 07-07，workspace 版已到 07-09）。
 - **风险**：两个并行知识库，持续追加的 note.md 会越漂越远，新会话读哪个版本得到不同结论（本次 SubAgent E 读 tree-harness 版，得出「note 落后 2 天」，实际 workspace 版已更新）。
-- **建议**：**统一到 `D:/codes/tree-harness/.context/`（正式工程目录）为唯一真相源**，workspace 级改为软链或废弃。短期至少建立同步脚本。
+- **建议**：**统一到 `D:/codes/proma-patches/.context/`（正式工程目录）为唯一真相源**，workspace 级改为软链或废弃。短期至少建立同步脚本。
 
 ### 6.2 🟠 文档散落与命名冲突
 

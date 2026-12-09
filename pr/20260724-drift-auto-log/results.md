@@ -70,5 +70,5 @@ E_GATEKEEPER_REQUIRED / E_PARENT_MISSING / E_DUPLICATE_LEAF / E_DUPLICATE_SESSIO
 
 ## 6. 交付物
 
-- `D:/Codes/tree-harness/tree-engine.cjs`（RECOVERABLE_ERROR_CODES + run catch auto-drift）
-- `D:/Codes/tree-harness/pr/20260724-drift-auto-log/{design.md, results.md, test-p13.cjs}`
+- `D:/Codes/proma-patches/tree-engine.cjs`（RECOVERABLE_ERROR_CODES + run catch auto-drift）
+- `D:/Codes/proma-patches/pr/20260724-drift-auto-log/{design.md, results.md, test-p13.cjs}`

@@ -27,7 +27,7 @@
 
 | 目标 | 路径 | 状态 |
 |------|------|------|
-| source | D:/Codes/tree-harness/tree-engine.cjs | 已改 + node --check OK |
+| source | D:/Codes/proma-patches/tree-engine.cjs | 已改 + node --check OK |
 | dev/pro dist | D:/Proma-dev/resources/app/dist/tree-engine.cjs | 已 cp（diff 确认 identical）+ node --check OK |
 | dev 实例 | restart-dev.ps1 (ISOLATED=1) | LAUNCHED |
 | pro 实例 | restart-pro.ps1 (ISOLATED=1) | LAUNCHED |
@@ -68,6 +68,6 @@
 
 ## 6. 交付物
 
-- `D:/Codes/tree-harness/tree-engine.cjs`（cmdLeafAdd 软约束）
-- `D:/Codes/tree-harness/pr/20260724-commander-delegation-protocol/{design.md, results.md, test-p01.cjs}`
+- `D:/Codes/proma-patches/tree-engine.cjs`（cmdLeafAdd 软约束）
+- `D:/Codes/proma-patches/pr/20260724-commander-delegation-protocol/{design.md, results.md, test-p01.cjs}`
 - `C:/Users/sir_c/.proma/agent-workspaces/proma/skills/tree-commander/SKILL.md`（v2.7，§4 Step2.1 / §11#14 / §15）

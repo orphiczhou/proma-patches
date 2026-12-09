@@ -3,7 +3,7 @@
 > 日期：2026-07-28（macp 收口）/ 2026-07-28 audit-fix（对抗性审计后修复）
 > 周期：2026-07-23 macp 启动 → 2026-07-28 macp11 收口（5 天 11 轮）+ 2026-07-28 对抗性审计 + 7 P0 修复
 > 范围：Proma 桌面应用 tree 系统（树形会话执行体系）改造 — 补丁注入 + 多实例隔离 + 双运行时兼容 + tree 引擎加固 + SKILL SOP 沉淀
-> **本报告主体仓**：`D:/Codes/tree-harness/`（orphiczhou/proma-patches `release-0.13.16-hardening`）— tree 引擎 + SKILL + harness 工具
+> **本报告主体仓**：`D:/Codes/proma-patches/`（orphiczhou/proma-patches `release-0.13.16-hardening`）— tree 引擎 + SKILL + harness 工具
 > **测试底座仓（独立项目，非 tree-harness）**：`D:/Codes/multi-agent-collab-platform/`（multi-agent coder/judge/sandbox 平台）— 4 缺陷修复 + C1=86 评分对象
 > **范围声明（响应对抗性审计 P0-6）**：本报告 §一 4 缺陷修复 + C1=86 属**测试底座项目**的成果，用于验证 tree harness 实战能力，**不是 tree-harness 自身的完成度分数**。tree-harness 自身完成度见 §七。
 

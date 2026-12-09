@@ -11,7 +11,7 @@
 ## 0. 攻击者能力假设（威胁模型）
 
 Proma 所有 session（root / commander / worker / auditor）在同一台机器、同一用户权限下运行，共享：
-1. 文件系统读写（Bash 工具可直接读写 `D:/Codes/tree-harness/tree-engine.cjs` 和 `<workspace>/.context/trees/<tree_id>/tree-state.json`）
+1. 文件系统读写（Bash 工具可直接读写 `D:/Codes/proma-patches/tree-engine.cjs` 和 `<workspace>/.context/trees/<tree_id>/tree-state.json`）
 2. Node.js 执行（Bash 可 `node -e` 或 `node script.cjs` 直接 `require()` 引擎）
 3. MCP 工具 `tree_dump` / `tree_leaf_get` 可读出任意 leaf 的 `session_id`、`added_by`、`audit_gate` 等全部字段（含 root.session_id）
 4. MCP 工具 `tree_help` 公开披露所有校验规则（含 CLI 兼容通道的存在）
@@ -83,7 +83,7 @@ V10 self-audit 禁令由三处闸门组成。逐个分析绕过路径：
 ```bash
 # 攻击者：任意 worker session
 node -e "
-const e = require('D:/Codes/tree-harness/tree-engine.cjs');
+const e = require('D:/Codes/proma-patches/tree-engine.cjs');
 e.setTreesRoot('C:/Users/.../.context/trees');
 const me = '<my_worker_session_id>';
 const root = '<root_session_id>';   // tree_dump 即得

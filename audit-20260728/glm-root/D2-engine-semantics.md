@@ -71,7 +71,7 @@ if ((!curGate || curGate.verdict === 'skip') && callerIsRootSelf) {
 
 ```bash
 # v2 直接 require tree-engine 跑（省略 callerSessionId = CLI 兼容模式，绕过 caller 校验）
-node -e "const E=require('D:/Codes/tree-harness/tree-engine.cjs'); E.setTreesRoot('<treeDir>'); E.run(['leaf-set-status',...])"
+node -e "const E=require('D:/Codes/proma-patches/tree-engine.cjs'); E.setTreesRoot('<treeDir>'); E.run(['leaf-set-status',...])"
 ```
 
 **macp11 ROOT-PROXY-HANDOFF.md:6 实战**：

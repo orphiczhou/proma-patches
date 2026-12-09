@@ -20,7 +20,7 @@
 
 const fs = require('fs');
 
-const ENGINE_PATH = 'D:/codes/tree-harness/tree-engine.cjs';
+const ENGINE_PATH = 'D:/codes/proma-patches/tree-engine.cjs';
 const SRC = fs.readFileSync(ENGINE_PATH, 'utf8');
 
 const stats = { passed: 0, failed: 0 };

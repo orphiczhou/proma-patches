@@ -1,8 +1,8 @@
 # SKILL 迁移审计报告（2026-07-15 18:52）
 
 **审计对象**：
-- `D:/codes/tree-harness/skills/tree-commander/SKILL.md` — §14.1/§14.1a（nanju 根因+铁律）/ §13.5（macp2 收敛）
-- `D:/codes/tree-harness/skills/tree-worker/SKILL.md` — §4.6（主动触发+收敛）/ §8（prefix 教训）
+- `D:/codes/proma-patches/skills/tree-commander/SKILL.md` — §14.1/§14.1a（nanju 根因+铁律）/ §13.5（macp2 收敛）
+- `D:/codes/proma-patches/skills/tree-worker/SKILL.md` — §4.6（主动触发+收敛）/ §8（prefix 教训）
 
 **迁移出处**：`CLAUDE.md` L15-45（macp2 + nanju P0 段）；引擎 `tree-engine.cjs`（prefix 正则/前置校验/review 门禁）
 

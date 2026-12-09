@@ -25,7 +25,7 @@
 | F3 | 🔴 RED | **v0.17.1 方向背离：5/6 纯 SKILL 教化 vs "GLM 教化无效必须引擎硬拦"**：FINAL-REPORT 自承仅 1 项引擎变更(v0.21 audit_log severity)，其余 5 项纯 SKILL/操作流程——与 v0.17.1 实战证伪的"纯教化无效"方向相悖 | CLAUDE.md:58-64 "GLM-5.2 不遵守 SKILL 教化，防线必须引擎硬拦（v0.17.1 实战证伪）"；FINAL-REPORT §三 "纯 SKILL 协议层（0 引擎改动）"×4 + "SKILL v2.9.5→v2.9.7"×1 | v0.17.1 明确结论"worker 自审的 review_round 必须 engine 层强制 reviewer_kind=subagent + reviewer_ref 溯源"，但 FINAL-REPORT 无任何引擎层防伪造改进；§13.3b 的"root 代调"依赖 caller=root 权限，这本身就是教化型约定 |
 | F4 | 🔴 RED | **标准 4/5 非树引擎交付物**：标准 4"项目层 4 缺陷全修 + C1 85+"是 multi-agent-collab-platform 应用层缺陷，标准 5"C1 复评"是对该应用的评估——两者均非 tree-harness 引擎/SKILL 改造的交付物 | FINAL-REPORT §一 标准 4/5；FINAL-REPORT §五 "项目层（multi-agent-collab-platform，C1 86→95+ 路径）"自证项目层分离；CLAUDE.md 全文为 tree-system 工程知识库 | 7 项"harness 完成标准"中有 2 项(29%)属于测试底座应用而非 harness 自身；这使"7/7 全达成"的宣称至少虚高 2 项 |
 | F5 | 🟡 YELLOW | **运维需求几乎零覆盖**：CLAUDE.md 部署同步口诀 4 步 + md5 校验 + SKILL 部署分离 bug(.proma-pro vs .proma-dev) + pro 测试要点 10+ 条——FINAL-REPORT 全未涉及 | CLAUDE.md:70-87 部署同步口诀 + pro 测试要点（10+条：userData 路径/SKILL 同步/冷启动慢/并发+护栏/tree_id 纯字母数字/API 截断/tree-state.json 判进度/remote 调用受限/跨树预检误报）| FINAL-REPORT 作为"harness 最终完成报告"，未覆盖部署运维——但部署恰是 CLAUDE.md 标注的高频出错区（"旧口诀'SKILL→.proma-dev'是 bug"、"误判'SKILL 未生效'"、"假信号≠卡死"） |
-| F6 | 🟡 YELLOW | **标准 7 源文件缺位**：tree-iterative-development SKILL.md v1.4 仅存在于部署目标 `.proma-pro/skills/`，不存在于 tree-harness 源目录 `skills/`——FINAL-REPORT 将其列为完成标准但源文件未创建 | Glob: `D:/Codes/tree-harness/skills/` 仅含 tree-commander/tree-worker/tree-auditor/session-management；`tree-iterative-development/` 目录不存在；`.proma-pro/.../skills/tree-iterative-development/SKILL.md` 存在(v1.4) | CLAUDE.md §3 部署口诀明确"skills/* → ~/.proma-pro/.../skills/"是部署同步步骤——但源端 `skills/tree-iterative-development/` 从未创建，违反了"权威源=D:/codes/tree-harness/"原则(CLAUDE.md:17) |
+| F6 | 🟡 YELLOW | **标准 7 源文件缺位**：tree-iterative-development SKILL.md v1.4 仅存在于部署目标 `.proma-pro/skills/`，不存在于 tree-harness 源目录 `skills/`——FINAL-REPORT 将其列为完成标准但源文件未创建 | Glob: `D:/Codes/proma-patches/skills/` 仅含 tree-commander/tree-worker/tree-auditor/session-management；`tree-iterative-development/` 目录不存在；`.proma-pro/.../skills/tree-iterative-development/SKILL.md` 存在(v1.4) | CLAUDE.md §3 部署口诀明确"skills/* → ~/.proma-pro/.../skills/"是部署同步步骤——但源端 `skills/tree-iterative-development/` 从未创建，违反了"权威源=D:/codes/proma-patches/"原则(CLAUDE.md:17) |
 | F7 | 🟢 GREEN | **audit_log schema severity 引擎 v0.21**：6 项改进中唯一引擎层硬约束，强制 `severity ∈ red|yellow|green`，符合 v0.17.1"引擎硬拦"方向 | FINAL-REPORT §3.3；tree-commander SKILL §Maintain audit_append 行 "severity ∈ red|yellow|green v0.21 强制，缺/错值抛 E_SCHEMA_INVALID" | 方向正确但覆盖面窄（仅 audit_log 一个字段），不足以扭转教化为主的整体格局 |
 | F8 | 🟢 GREEN | **idle 多维核验 + CLI 兼容通道**：解决 macp6/macp11 两次实战卡死事故，有明确的实战验证证据 | FINAL-REPORT §3.2/§3.6；macp11 results.md §3 "CLI 兼容通道兜底"成功代调 J1/S1 milestones+audit_gate，tree_validate=0 issues | 解决了真实操作痛点，但本质上仍是操作流程（非引擎预防），属于"补锅"非"堵漏" |
 | F9 | 🟢 GREEN | **§13.3b 多层级 done 协议有实战验证**：macp10/macp11 两次实战零 V10 撞击 | FINAL-REPORT §3.1；macp10 results.md + macp11 results.md 均验证 | 解决 V10 多层级张力这一真实问题，但纯 SKILL 协议层（0 引擎改动）意味着 GLM 仍可自主绕过 |
@@ -206,7 +206,7 @@ FINAL-REPORT 中无任何章节涉及上述内容。
 **证据**:
 ```bash
 # 磁盘核验结果
-$ ls D:/Codes/tree-harness/skills/
+$ ls D:/Codes/proma-patches/skills/
 session-management/ tree-auditor/ tree-commander/ tree-worker/
 # tree-iterative-development/ 目录不存在
 
@@ -214,7 +214,7 @@ $ ls C:/Users/sir_c/.proma-pro/agent-workspaces/default/skills/
 ... tree-iterative-development/SKILL.md (v1.4, 存在) ...
 ```
 
-> CLAUDE.md:17: "🔴 权威源 = D:/codes/tree-harness/（2026-07-09 源码统一后确立）"
+> CLAUDE.md:17: "🔴 权威源 = D:/codes/proma-patches/（2026-07-09 源码统一后确立）"
 
 > CLAUDE.md §3 部署口诀: "skills/* → ~/.proma-pro/agent-workspaces/default/skills/（pro commander 真实 workspace；SKILL 文件级即生效）"
 
@@ -226,7 +226,7 @@ tree-iterative-development SKILL.md v1.4 的内容质量是好的（§1.1 含 ma
 - FINAL-REPORT 标准 7 "tree-iterative-development 终版"技术上成立（文件存在且内容完整），但交付不完整（源端缺失）
 
 **修复建议**:
-- `mkdir -p D:/Codes/tree-harness/skills/tree-iterative-development && cp` 从 Proma workspace 同步回源
+- `mkdir -p D:/Codes/proma-patches/skills/tree-iterative-development && cp` 从 Proma workspace 同步回源
 - `git add + commit` 到 release-0.13.16-hardening 分支
 
 ---

@@ -18,7 +18,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 
-const ROOT = 'D:/codes/tree-harness';
+const ROOT = 'D:/codes/proma-patches';
 const ENGINE = path.join(ROOT, 'tree-engine.cjs');
 const PATCHES = path.join(ROOT, 'proma-dev-patches.cjs');
 

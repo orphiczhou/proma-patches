@@ -1,7 +1,7 @@
 # Tree Harness 硬约束效率调研 · 产出全集
 
 > **打包日期**：2026-07-08 21:01
-> **位置**：`D:/codes/tree-harness/research-2026-07-harness-efficiency/`
+> **位置**：`D:/codes/proma-patches/research-2026-07-harness-efficiency/`
 > **性质**：本目录是本次调研的全部产出汇总，独立于 `.context/` 维护约定，方便外部引用与归档
 > **来源镜像**：
 >   - 调研报告 + audit response + 任务书：`.context/active/`（活跃）+ `.context/archive/2026-07-harness-efficiency-research/`（归档）
@@ -71,8 +71,8 @@ P3+: SDK 爆炸检测（跨 Proma SDK 仓需求）
 
 ## 引用方式
 
-- **报告路径**（绝对路径）：`D:/codes/tree-harness/research-2026-07-harness-efficiency/harness-efficiency-research-report-2026-07-08.md`
-- **本目录**（外部引用入口）：`D:/codes/tree-harness/research-2026-07-harness-efficiency/`
+- **报告路径**（绝对路径）：`D:/codes/proma-patches/research-2026-07-harness-efficiency/harness-efficiency-research-report-2026-07-08.md`
+- **本目录**（外部引用入口）：`D:/codes/proma-patches/research-2026-07-harness-efficiency/`
 - **.context 内镜像**（按维护约定）：
   - `.context/active/` —— 5 个调研文件（活跃，NR5 设计 + 报告 + audit response ×2 + 任务书）
   - `.context/archive/2026-07-harness-efficiency-research/` —— 归档（含 README + 4 个核心文件）

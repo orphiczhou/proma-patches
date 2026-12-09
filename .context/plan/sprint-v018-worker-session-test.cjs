@@ -20,7 +20,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
-const ENGINE_PATH = 'D:/codes/tree-harness/tree-engine.cjs';
+const ENGINE_PATH = 'D:/codes/proma-patches/tree-engine.cjs';
 const engine = require(ENGINE_PATH);
 
 const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), 'v018-ws-'));
@@ -103,7 +103,7 @@ function findingGreen() { return { severity: 'green', item: '内容合格', evid
 
 async function main() {
   console.log(`v0.18 worker session forbidden test — sandbox: ${SANDBOX}`);
-  console.log(`engine: authority source (D:/codes/tree-harness/tree-engine.cjs)\n`);
+  console.log(`engine: authority source (D:/codes/proma-patches/tree-engine.cjs)\n`);
 
   // T1: worker + reviewer_kind=session → E_REVIEW_SESSION_FORBIDDEN
   {

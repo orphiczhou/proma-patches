@@ -48,13 +48,13 @@
 added 107 packages in 39s
 (node:12748) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
 (Use `node --trace-deprecation ...` to show where the warning was created)
-OK D:/Codes/tree-harness/assets/ico/dev.ico 408142 bytes, sizes: 256,128,96,64,48,32,16
+OK D:/Codes/proma-patches/assets/ico/dev.ico 408142 bytes, sizes: 256,128,96,64,48,32,16
 (node:14920) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
 (Use `node --trace-deprecation ...` to show where the warning was created)
-OK D:/Codes/tree-harness/assets/ico/pro.ico 408142 bytes, sizes: 256,128,96,64,48,32,16
+OK D:/Codes/proma-patches/assets/ico/pro.ico 408142 bytes, sizes: 256,128,96,64,48,32,16
 (node:17708) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
 (Use `node --trace-deprecation ...` to show where the warning was created)
-OK D:/Codes/tree-harness/assets/ico/release.ico 408142 bytes, sizes: 256,128,96,64,48,32,16
+OK D:/Codes/proma-patches/assets/ico/release.ico 408142 bytes, sizes: 256,128,96,64,48,32,16
 OK icon set on D:/Proma-dev/Proma-white.exe
 OK icon set on D:/Proma-dev/Proma-green.exe
 OK icon set on D:/Proma-dev/Proma-blue.exe

@@ -20,7 +20,7 @@
 
 ### ⚠️ 修正 2：存在两个并行、部分漂移的 `.context`
 
-- `D:/codes/tree-harness/.context/` 与 `~/.proma/.../workspace-files/.context/` 的 `PROJECT-INDEX.md`、`待解决问题清单.md` md5 一致，但 **`note.md` 不同步**：tree-harness 版最新条目停在 **07-07**，workspace 版已到 **07-09**。
+- `D:/codes/proma-patches/.context/` 与 `~/.proma/.../workspace-files/.context/` 的 `PROJECT-INDEX.md`、`待解决问题清单.md` md5 一致，但 **`note.md` 不同步**：tree-harness 版最新条目停在 **07-07**，workspace 版已到 **07-09**。
 - SubAgent E 读的是 tree-harness 版，得出「note 落后实际 2 天」——这只对 tree-harness 版成立；workspace 版其实已更新。
 - **结论**：这不是「note 忘更新」，而是「两个知识库在漂移」。→ 归入问题 **P1-D04 双 .context 治理**。
 

@@ -20,7 +20,7 @@
 
 const fs = require('fs');
 
-const PATCHES_PATH = 'D:/codes/tree-harness/proma-dev-patches.cjs';
+const PATCHES_PATH = 'D:/codes/proma-patches/proma-dev-patches.cjs';
 const SRC = fs.readFileSync(PATCHES_PATH, 'utf8');
 
 // ============================================================

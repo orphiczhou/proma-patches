@@ -34,7 +34,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
-const ENGINE_PATH = 'D:/codes/tree-harness/tree-engine.cjs';
+const ENGINE_PATH = 'D:/codes/proma-patches/tree-engine.cjs';
 const engine = require(ENGINE_PATH);
 
 const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), 's5-maxsess-'));
@@ -99,7 +99,7 @@ function assert(cond, name, info) { if (cond) pass(name, info); else fail(name, 
 // ============================================================
 async function main() {
   console.log(`Sprint 5 max_sessions test — sandbox: ${SANDBOX}`);
-  console.log(`engine md5 基线：authority source (D:/codes/tree-harness/tree-engine.cjs)\n`);
+  console.log(`engine md5 基线：authority source (D:/codes/proma-patches/tree-engine.cjs)\n`);
 
   // T1: init 真实 root UUID → registry 1 + count 1
   {

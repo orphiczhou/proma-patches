@@ -57,7 +57,7 @@ easy 已重启，进程 7 个，bridge 19876 报 `{"instance":"easy","proma_dev"
 # easy 图标修复三步（可复现）
 node /tmp/gen_white_ico.cjs                      # proma-white.png -> assets/ico/white.ico
 cp D:/Proma/resources/proma-logos/proma-white.png D:/Proma-easy-pilot/resources/icon.png
-node D:/Codes/tree-harness/scripts/set-exe-icon.cjs D:/Proma-easy-pilot/Proma-white.exe D:/Codes/tree-harness/assets/ico/white.ico
+node D:/Codes/proma-patches/scripts/set-exe-icon.cjs D:/Proma-easy-pilot/Proma-white.exe D:/Codes/proma-patches/assets/ico/white.ico
 ie4uinit.exe -show
 
 # 局域网 bridge 扫描

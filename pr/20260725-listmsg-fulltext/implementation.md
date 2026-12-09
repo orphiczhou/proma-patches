@@ -1,7 +1,7 @@
 # list_messages full_text 字段修复
 
 **日期**: 2026-07-25
-**文件**: `D:/Codes/tree-harness/proma-dev-patches.cjs`
+**文件**: `D:/Codes/proma-patches/proma-dev-patches.cjs`
 
 ## 改动内容
 

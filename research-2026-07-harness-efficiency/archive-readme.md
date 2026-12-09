@@ -65,6 +65,6 @@
 
 ## 引用入口
 
-- **PROJECT-INDEX.md 更新**：本目录应被 `D:/codes/tree-harness/.context/PROJECT-INDEX.md` 引用为"已完成调研"
+- **PROJECT-INDEX.md 更新**：本目录应被 `D:/codes/proma-patches/.context/PROJECT-INDEX.md` 引用为"已完成调研"
 - **CLAUDE.md 更新**：本调研揭示的 V4 设计层问题 + auditor role 缺位应记入 P0 教训
 - **NR5 设计**：见 `active/auditor-role-trust-anchor-design-2026-07-08.md`（P0-pre，待评审）

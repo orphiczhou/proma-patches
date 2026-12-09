@@ -26,7 +26,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
-const PATCHES_PATH = 'D:/codes/tree-harness/proma-dev-patches.cjs';
+const PATCHES_PATH = 'D:/codes/proma-patches/proma-dev-patches.cjs';
 
 // ---- mirror: decideWatcherSilence（与 patches.cjs 同名函数逻辑一致）----
 //   维护时两处必须同步。reason 字符串仅用于日志，断言不依赖其精确文本。

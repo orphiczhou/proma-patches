@@ -55,10 +55,10 @@
 | 1 | CLAUDE.md | `C:/Users/sir_c/.proma/agent-workspaces/proma/CLAUDE.md` | ✅ 绝对 |
 | 1 | MEMORY.md | `C:/Users/sir_c/.proma/agent-workspaces/proma/.claude/memory/MEMORY.md` | ✅ 绝对 |
 | 2 | handoff ls | `ls C:/Users/sir_c/.proma/agent-workspaces/proma/workspace-files/.context/handoff-*.md` | ✅ 绝对 |
-| 2 | PR ls | `ls -t D:/Codes/tree-harness/pr/` | ✅ 绝对 |
-| 2 | tests | `D:/Codes/tree-harness/tests/` | ✅ 绝对 |
+| 2 | PR ls | `ls -t D:/Codes/proma-patches/pr/` | ✅ 绝对 |
+| 2 | tests | `D:/Codes/proma-patches/tests/` | ✅ 绝对 |
 | 3 | discover | `mcp__remote-session__remote_discover_instances({refresh: true})` | N/A (MCP) |
-| 3 | diff engine | `diff D:/Codes/tree-harness/tree-engine.cjs D:/Proma-dev/...` | ✅ 绝对 |
+| 3 | diff engine | `diff D:/Codes/proma-patches/tree-engine.cjs D:/Proma-dev/...` | ✅ 绝对 |
 | 3 | grep version | `grep '^version:' C:/Users/.../skills/tree-commander/SKILL.md` | ✅ 绝对 |
 | 3 | diff SKILL | `diff C:/Users/.../skills/tree-commander/SKILL.md C:/Users/...proma-pro/...` | ✅ 绝对 |
 | 4 | list_messages | `mcp__remote-session__remote_list_messages({instance: "pro", session_id, limit: 10})` | N/A (MCP) |
@@ -155,7 +155,7 @@
 | 步骤 | v1.0（做什么） | v1.1（怎么做） |
 |------|---------------|---------------|
 | 3. 发现实例 | "检查实例状态" | `mcp__remote-session__remote_discover_instances({refresh: true})` + 端口验证 |
-| 3. 引擎同步 | "确认引擎版本" | `diff D:/Codes/tree-harness/tree-engine.cjs D:/Proma-dev/resources/app/dist/tree-engine.cjs` |
+| 3. 引擎同步 | "确认引擎版本" | `diff D:/Codes/proma-patches/tree-engine.cjs D:/Proma-dev/resources/app/dist/tree-engine.cjs` |
 | 3. SKILL 版本 | "检查 SKILL 版本" | `grep '^version:' C:/Users/.../skills/tree-commander/SKILL.md` |
 | 3. pro 同步 | "确认 pro 实例同步" | `diff C:/Users/.../skills/tree-commander/SKILL.md C:/Users/...proma-pro/...` |
 | 4. 看进度 | "查看 macp 状态" | `mcp__remote-session__remote_list_messages({instance: "pro", session_id, limit: 10})` + 搜索关键字清单 |
@@ -191,17 +191,17 @@
 
 ### E1: tree-auditor 路径
 
-**v1.0 问题**: tree-auditor SKILL 路径指向 release 工作区 skills/，实际在 `D:/Codes/tree-harness/skills/tree-auditor/`
+**v1.0 问题**: tree-auditor SKILL 路径指向 release 工作区 skills/，实际在 `D:/Codes/proma-patches/skills/tree-auditor/`
 
 **v1.1 状态**: ✅ **SOLVED**
 
 **证据**:
 
 - **§0 metadata**：
-  > tree-auditor SKILL v1.0（审计手册，位于 `D:/Codes/tree-harness/skills/tree-auditor/` + pro 实例 skills，**不在 release 工作区 skills**）
+  > tree-auditor SKILL v1.0（审计手册，位于 `D:/Codes/proma-patches/skills/tree-auditor/` + pro 实例 skills，**不在 release 工作区 skills**）
 
 - **§9 文件索引**：
-  > tree-auditor：`D:/Codes/tree-harness/skills/tree-auditor/`（git-tracked source）+ `C:/Users/sir_c/.proma-pro/agent-workspaces/default/skills/tree-auditor/`（pro 实例同步）
+  > tree-auditor：`D:/Codes/proma-patches/skills/tree-auditor/`（git-tracked source）+ `C:/Users/sir_c/.proma-pro/agent-workspaces/default/skills/tree-auditor/`（pro 实例同步）
 
 **裁定**: 路径从错误的 release skills 修正到正确的 tree-harness/skills/ + pro 实例。同时明确说明"不在 release 工作区 skills"，避免新人到错误路径寻找。
 
@@ -270,8 +270,8 @@
 
 步骤 2: 读交接 + PR + 测试
   ✅ handoff — ls C:/Users/.../handoff-*.md（可直接 bash）
-  ✅ PR — ls -t D:/Codes/tree-harness/pr/（可直接 bash）
-  ✅ tests — D:/Codes/tree-harness/tests/（绝对路径）
+  ✅ PR — ls -t D:/Codes/proma-patches/pr/（可直接 bash）
+  ✅ tests — D:/Codes/proma-patches/tests/（绝对路径）
 
 步骤 3: 检查实例 + 部署
   ⚠️ 读到 §0.3 → 当前 pi 运行时，缺少 mcp__session__/remote-session/tree

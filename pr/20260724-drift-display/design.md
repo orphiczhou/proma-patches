@@ -91,8 +91,8 @@ if (!hasNudge && !hasDrift) {
 
 | 文件 | source | 部署 dist |
 |------|--------|-----------|
-| proma-dev-patches.cjs | D:/Codes/tree-harness/ | D:/Proma-dev/resources/app/dist/（dev/pro 共享）|
-| proma-tree-view.js | D:/Codes/tree-harness/release/tree-system-v0.2.2/patch-l/ | D:/Proma-dev/resources/app/dist/ |
+| proma-dev-patches.cjs | D:/Codes/proma-patches/ | D:/Proma-dev/resources/app/dist/（dev/pro 共享）|
+| proma-tree-view.js | D:/Codes/proma-patches/release/tree-system-v0.2.2/patch-l/ | D:/Proma-dev/resources/app/dist/ |
 
 ## 测试计划
 

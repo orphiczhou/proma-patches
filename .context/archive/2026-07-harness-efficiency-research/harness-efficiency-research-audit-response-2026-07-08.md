@@ -188,7 +188,7 @@ G5 是 5 视角中最务实的，全部 5 个 red 都成立。**P0/P1 落地清�
 ### 计划 A：原报告最小修复（30 分钟）
 
 只修 12 个 red 项，不动主体结构。修改文件：
-- `D:/codes/tree-harness/.context/active/harness-efficiency-research-report-2026-07-08.md`
+- `D:/codes/proma-patches/.context/active/harness-efficiency-research-report-2026-07-08.md`
 
 修复清单（按章节）：
 - §一执行摘要：268→208、52.8%→40.9%、44.8%→57.7%、4.4×→具体数（"1-worker=0次→4-worker=15次"）、"铁证"→"关键证据"、"完全成立"→"成立的证据显示"

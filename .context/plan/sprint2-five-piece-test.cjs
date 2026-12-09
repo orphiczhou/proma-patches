@@ -17,7 +17,7 @@
  *   - 读流程: API leaf get 返回的 leaf 含 5 件套（r.result.leaf）
  *   - 向后兼容: leaf add 不传 5 件套 → 5 字段为 null，不报错
  *
- * 注: ENGINE_PATH 用权威源 D:/codes/tree-harness/（含 5 件套改动）。
+ * 注: ENGINE_PATH 用权威源 D:/codes/proma-patches/（含 5 件套改动）。
  *     现有 6 核心测试 require workspace-files 旧引擎（md5 42ba5d51，无 5 件套），
  *     本测试独立用权威源，避免依赖旧路径。
  */
@@ -30,7 +30,7 @@ const os = require('os');
 // ============================================================
 // 引擎 setup（权威源）
 // ============================================================
-const ENGINE_PATH = 'D:/codes/tree-harness/tree-engine.cjs';
+const ENGINE_PATH = 'D:/codes/proma-patches/tree-engine.cjs';
 const engine = require(ENGINE_PATH);
 
 const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), 's2-fivepiece-'));

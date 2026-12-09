@@ -1,7 +1,7 @@
 # D3 SKILL 完备性审计报告 — tree-commander SKILL v2.9.7
 
 > **审计维度**：协议完备性（矛盾、缺失、重复、模糊）
-> **审计对象**：`D:/Codes/tree-harness/skills/tree-commander/SKILL.md` v2.9.7（1268 行）
+> **审计对象**：`D:/Codes/proma-patches/skills/tree-commander/SKILL.md` v2.9.7（1268 行）
 > **对照参考**：`ERROR-CODES.md`（51 错误码）、`FINAL-REPORT.md`
 > **审计日期**：2026-07-28
 > **审计身份**：audit-D3-commander（独立 auditor leaf，tree_id=audit）

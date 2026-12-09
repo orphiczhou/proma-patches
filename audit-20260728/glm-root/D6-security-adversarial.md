@@ -62,7 +62,7 @@
 **攻击场景（端到端可复现）**:
 1. 恶意 worker W（session_id 已在树中，拥有 Bash/Write 工具）想给自己伪造 audit_gate=pass 而不依赖真实 auditor。
 2. W 读 `<workspace>/.context/trees/<tree>/tree-state.json`（leaf 可读），获取 root.session_id（或任意已 done 的 commander session_id）。
-3. W 执行: `node D:/Codes/tree-harness/tree-engine.cjs audit gate <tree> W --verdict pass --audit-session-id <root.session_id>`（或等价 `require()+run()`）。
+3. W 执行: `node D:/Codes/proma-patches/tree-engine.cjs audit gate <tree> W --verdict pass --audit-session-id <root.session_id>`（或等价 `require()+run()`）。
 4. 引擎: callerSessionId=undefined → L3560 caller 校验短路跳过；resolveAuditorIndep 走 L3061-3074 root-as-auditor 分支，root active+有 events → return null 放行；L3592-3651 done event 存在 + 最新 audit_log 无 red → **W.audit_gate.verdict=pass 落盘**。
 5. call-log.jsonl 记 `caller_session_id: null`，但无任何 W-AUDIT-* 规则触发（auditor=root 非 self / 非 worker）。攻击零可观测痕迹。
 
@@ -260,4 +260,4 @@ schema 校验（L1599-1707）确实严密: perspective 必填、reviewer_kind=su
 
 ## 六、审计独立性声明
 
-本报告仅基于以下源头文档: SECURITY.md / BUG-REGISTRY.md / tree-engine.cjs（关键函数精读）/ proma-dev-patches.cjs（MCP 注入路径）/ FINAL-REPORT.md / ROOT-PROXY-HANDOFF.md。**未读取** `D:/Codes/tree-harness/audit-20260728/` 根目录下任何并行审计会话产物（D1/D3/D5 等 .md），独立性保持。
+本报告仅基于以下源头文档: SECURITY.md / BUG-REGISTRY.md / tree-engine.cjs（关键函数精读）/ proma-dev-patches.cjs（MCP 注入路径）/ FINAL-REPORT.md / ROOT-PROXY-HANDOFF.md。**未读取** `D:/Codes/proma-patches/audit-20260728/` 根目录下任何并行审计会话产物（D1/D3/D5 等 .md），独立性保持。

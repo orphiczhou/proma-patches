@@ -4,7 +4,7 @@ const path = require('path');
 const os = require('os');
 const fs = require('fs');
 const crypto = require('crypto');
-const engine = require('D:/Codes/tree-harness/tree-engine.cjs');
+const engine = require('D:/Codes/proma-patches/tree-engine.cjs');
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-p11-'));
 engine.setTreesRoot(tmpRoot);

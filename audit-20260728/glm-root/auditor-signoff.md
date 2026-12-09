@@ -76,7 +76,7 @@ macp11 的 X-auditor 与我同为 MiniMax-M3。我**不因同型号背书**：
 | 4 | 4 缺陷全修 + C1 85+ | ✅ | **FAIL** | 前半**真达成**（我独立复跑探针全 PASS，D5 四条 GREEN 代码实证 file:line 齐备，我不打折）；后半 **C1 85+ 不成立**（我签 82）。**另加一条更硬的**：被打分的代码 **git HEAD 仍是 macp3 `188bb82`，macp6-11 全部改动 16 条未提交**，第三方不可复现 |
 | 5 | C1 权威复评 85+（MiniMax 签字） | ✅ | **FAIL** | 签字**流程**真实（我 uphold D4-F6：macp10/11 auditor 确为 MiniMax 且独立于全 GLM 链）。但 **85+ 这个数值断言不成立**：我作为新一轮 MiniMax 异厂商签 82 |
 | 6 | 综合实战验证（macp7-11 全 PASS） | ✅ | **PARTIAL** | macp11 实战暴露 root idle 复发 + auditor 0 events 需带外补 brief + 越级 `error_during_execution` + 依赖 CLI 绕过闭环。把这些写成"全 PASS"过度；D4-F4/F5 我 uphold |
-| 7 | tree-iterative-development 终版 + 归档 | ✅ | **PARTIAL** | 🔴 我磁盘核验：`D:/Codes/tree-harness/skills/` 只有 `session-management / tree-auditor / tree-commander / tree-worker`，**`tree-iterative-development/` 不存在**，SKILL 只在 `.proma-pro/.../skills/`。违反 CLAUDE.md:17「权威源 = D:/codes/tree-harness/」，git 仓库不完整（D1-F6 我 uphold）。另：v1.4 changelog 只记 macp6 闭环，表格已加 macp7-11 行但**版本号未随内容 bump**，§1.1 标题仍"六轮迭代"实际 9 行 |
+| 7 | tree-iterative-development 终版 + 归档 | ✅ | **PARTIAL** | 🔴 我磁盘核验：`D:/Codes/proma-patches/skills/` 只有 `session-management / tree-auditor / tree-commander / tree-worker`，**`tree-iterative-development/` 不存在**，SKILL 只在 `.proma-pro/.../skills/`。违反 CLAUDE.md:17「权威源 = D:/codes/proma-patches/」，git 仓库不完整（D1-F6 我 uphold）。另：v1.4 changelog 只记 macp6 闭环，表格已加 macp7-11 行但**版本号未随内容 bump**，§1.1 标题仍"六轮迭代"实际 9 行 |
 
 **签字结论：PASS 2（#2）/ PARTIAL 4（#1/#3/#6/#7）/ FAIL 2（#4/#5）。按"标准的实质意图"折算真实达成 ≈ 3.5/7，非 7/7。**
 
@@ -220,7 +220,7 @@ D1 判定为 RED（应剔除出 7/7）。我的处置：
 | 编号 | 项 | 来源 |
 |---|---|---|
 | **P1-1** | macp2 / nanju / v0.17.1 三条 P0 教训源头在 FINAL-REPORT "未覆盖的 P0 铁律" 章节显式补列 | D1-F1/F2/F3 |
-| **P1-2** | `tree-iterative-development/` 源码端创建 + git commit（保留权威源=D:/Codes/tree-harness/ 原则） | D1-F6 |
+| **P1-2** | `tree-iterative-development/` 源码端创建 + git commit（保留权威源=D:/Codes/proma-patches/ 原则） | D1-F6 |
 | **P1-3** | SKILL §13.7 错误码速查表全覆盖（9/57 → 57/57） | D3-F1 |
 | **P1-4** | SKILL §13.3a + §3.6 中根因段落整体一致性回归（行号 / 计数 / 章节引用） | D3-F1/F3/F7/F8 |
 | **P1-5** | `tree-state.json` 写入附 HMAC + readState 校验，防裸编辑（叠加 F1 进一步扩大攻击面） | D6-F1 后果 |
@@ -284,7 +284,7 @@ D1 判定为 RED（应剔除出 7/7）。我的处置：
 | 路径 | 内容 |
 |---|---|
 | `C:/Users/sir_c/.proma-pro/agent-workspaces/default/.context/trees/audit2/deliverables/auditor-signoff.md` | 本报告（权威源） |
-| `D:/Codes/tree-harness/audit-20260728/glm-root/auditor-signoff.md` | cp 副本（按 brief 要求） |
+| `D:/Codes/proma-patches/audit-20260728/glm-root/auditor-signoff.md` | cp 副本（按 brief 要求） |
 | `C:/Users/sir_c/.proma-pro/agent-workspaces/default/2282d381-8501-4317-b6cc-322a8c194a81/.context/phase1-independent-notes.md` | 阶段1 内部笔记（独立预读锚定） |
 | `C:/Users/sir_c/.proma-pro/agent-workspaces/default/.context/trees/audit2/call-log.jsonl` | 全程工具调用日志（已自动） |
 

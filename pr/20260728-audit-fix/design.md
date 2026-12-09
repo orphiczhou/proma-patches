@@ -25,7 +25,7 @@ macp3-11 五轮迭代真实工作扎实（C1=86 平台铁证），但 FINAL-REPO
 
 ### P0-1 CLI 兼容通道关闭（引擎，~20 行）
 
-**位置**：`D:/Codes/tree-harness/tree-engine.cjs`
+**位置**：`D:/Codes/proma-patches/tree-engine.cjs`
 - L1032 `cmdLeafAdd`：`if (callerSessionId && added_by && callerSessionId !== added_by)` → caller 缺省时拒绝
 - L1732 `cmdLeafSetStatus`：`if (callerSessionId)` 短路块 → 改为强制 caller 校验
 - L2158 `cmdLeafSetSession`：同上
@@ -83,7 +83,7 @@ P0-1 关闭的是 D6-F1 **done 闭环伪造**攻击面（caller 缺省 → 伪�
 
 ### P0-4 tree-iterative-development cp（归档）
 
-`cp -r C:/Users/sir_c/.proma/agent-workspaces/proma/skills/tree-iterative-development/ D:/Codes/tree-harness/skills/`
+`cp -r C:/Users/sir_c/.proma/agent-workspaces/proma/skills/tree-iterative-development/ D:/Codes/proma-patches/skills/`
 
 ### P0-5 + P1-1~5 SKILL 质量批量修订
 

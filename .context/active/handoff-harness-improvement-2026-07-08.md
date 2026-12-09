@@ -3,7 +3,7 @@
 > **交接给**：本工作区（Proma改造探索，本地实例）新会话，模型 **GLM-5.2**，用**子 Agent 群**配合实施
 > **发起**：2026-07-08 21:xx，会话 7075b95e
 > **任务性质**：基于独立调研报告，实施 Tree Harness 硬约束机制的效率优化
-> **项目位置**：`D:/codes/tree-harness/`（已独立的 git 仓库，分支 `release-0.13.16-hardening`）
+> **项目位置**：`D:/codes/proma-patches/`（已独立的 git 仓库，分支 `release-0.13.16-hardening`）
 
 ---
 
@@ -12,17 +12,17 @@
 按调研报告的优化建议，实施 Tree Harness 硬约束机制改造，让约束**更少更聪明**（减少高摩擦低价值的硬门，堵真实盲区，根治"逼 agent 找出路"的设计缺陷）。
 
 **先读调研报告**（权威 + 自带审计置信度标注）：
-- 主报告：`D:/codes/tree-harness/research-2026-07-harness-efficiency/harness-efficiency-research-report-2026-07-08.md`（63KB，8 节，含约束效率矩阵 + workaround 模式 + 覆盖盲区 + 优化建议分档 + harness 演进方向）
+- 主报告：`D:/codes/proma-patches/research-2026-07-harness-efficiency/harness-efficiency-research-report-2026-07-08.md`（63KB，8 节，含约束效率矩阵 + workaround 模式 + 覆盖盲区 + 优化建议分档 + harness 演进方向）
 - 审计响应 v1/v2（报告被独立审计过两轮，揭示置信度边界 + 修正点）：同目录 `harness-efficiency-research-audit-response-*.md`
-- 角色第一人称 postmortem：`D:/codes/tree-harness/macp4-postmortem/`（root + W1-W4 + 2 auditor 的执行问题报告，一手 workaround 证据）
+- 角色第一人称 postmortem：`D:/codes/proma-patches/macp4-postmortem/`（root + W1-W4 + 2 auditor 的执行问题报告，一手 workaround 证据）
 - 任务书：同目录 `research-brief-harness-efficiency-2026-07-08.md`
 
 ## 二、背景（必读，否则会重蹈覆辙）
 
-1. **先读 `D:/codes/tree-harness/CLAUDE.md`**——P0 永久教训（SubAgent 调用形式必须钉死 + 收敛条件 + 预算护栏；macp2 事故 207 会话爆炸打负 DeepSeek 余额）。
+1. **先读 `D:/codes/proma-patches/CLAUDE.md`**——P0 永久教训（SubAgent 调用形式必须钉死 + 收敛条件 + 预算护栏；macp2 事故 207 会话爆炸打负 DeepSeek 余额）。
 2. **项目历程**：SubAgent 入树机制 → macp2 事故（207 会话爆炸）→ 三层防护修复（startup_notice + SKILL 红线 + 引擎预算护栏）→ review_round append 即校验修复 → 三级验证（rvreq2 单/macp3 双/macp4 4 全量）全 PASS。当前 engine + SKILL 已部署 Pro + 重启生效。
 3. **现有测试基线（不可破）**：
-   - `D:/codes/tree-harness/.context/plan/subagent-lifecycle-test.cjs`：30/30
+   - `D:/codes/proma-patches/.context/plan/subagent-lifecycle-test.cjs`：30/30
    - `p0-3-status-transition-test.cjs`：19/19
    - `iss003-review-gate-test.cjs`：13/13
    - 改 engine 后必跑这三套 + `node -c` 语法检查，全绿才算稳。
@@ -95,18 +95,18 @@ macp2 盲区：engine 看不见 SDK 侧 create_session/fork_session 滥用。需
 
 | 内容 | 路径 |
 |---|---|
-| 项目（git 仓库） | `D:/codes/tree-harness/` |
-| engine | `D:/codes/tree-harness/tree-engine.cjs` |
-| SKILL | `D:/codes/tree-harness/skills/tree-{commander,worker}/SKILL.md` |
-| 测试 | `D:/codes/tree-harness/.context/plan/*-test.cjs` |
-| TaoWatcher 数据 | `D:/codes/tree-harness/.context/trees/tao-rules.json` |
+| 项目（git 仓库） | `D:/codes/proma-patches/` |
+| engine | `D:/codes/proma-patches/tree-engine.cjs` |
+| SKILL | `D:/codes/proma-patches/skills/tree-{commander,worker}/SKILL.md` |
+| 测试 | `D:/codes/proma-patches/.context/plan/*-test.cjs` |
+| TaoWatcher 数据 | `D:/codes/proma-patches/.context/trees/tao-rules.json` |
 | TaoWatcher 逻辑（4 副本） | `proma-dev-patches.cjs`（根 + .context/release + proma-session-patch-kit）的 `tao-watcher-script` |
-| 调研报告 | `D:/codes/tree-harness/research-2026-07-harness-efficiency/` |
-| 角色 postmortem | `D:/codes/tree-harness/macp4-postmortem/` |
+| 调研报告 | `D:/codes/proma-patches/research-2026-07-harness-efficiency/` |
+| 角色 postmortem | `D:/codes/proma-patches/macp4-postmortem/` |
 | Pro engine | `D:/Proma-dev/resources/app/dist/tree-engine.cjs` |
 | Pro SKILL | `C:/Users/sir_c/.proma-dev/agent-workspaces/default/skills/` |
 | Pro 测试遗迹 | `C:/Users/sir_c/.proma-dev/agent-workspaces/default/.context/trees/{macp2,rvreq2,macp3,macp4}/` |
-| CLAUDE.md（P0 教训） | `D:/codes/tree-harness/CLAUDE.md` |
+| CLAUDE.md（P0 教训） | `D:/codes/proma-patches/CLAUDE.md` |
 
 ## 八、完成标准
 

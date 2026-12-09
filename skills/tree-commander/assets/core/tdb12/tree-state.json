@@ -87,9 +87,9 @@
       "caller": null
     }
   },
-  "_deliverables_root": "D:\\codes\\tree-harness\\skills\\tree-commander\\assets\\core\\tdb12\\deliverables",
+  "_deliverables_root": "D:\\codes\\proma-patches\\skills\\tree-commander\\assets\\core\\tdb12\\deliverables",
   "_meta": {
-    "workspace_root": "D:\\codes\\tree-harness\\skills\\tree-commander",
+    "workspace_root": "D:\\codes\\proma-patches\\skills\\tree-commander",
     "tao_version": null,
     "tao_watcher_session_id": null,
     "tao_health_check_session_id": null,

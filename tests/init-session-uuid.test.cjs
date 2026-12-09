@@ -14,7 +14,7 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 
-const ENGINE_PATH = 'D:/Codes/tree-harness/tree-engine.cjs';
+const ENGINE_PATH = 'D:/Codes/proma-patches/tree-engine.cjs';
 const engine = require(ENGINE_PATH);
 
 let pass = 0, fail = 0;

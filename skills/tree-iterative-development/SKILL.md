@@ -25,7 +25,7 @@ based_on: macp/macp2/macp3/macp4/macp5/macp6 六轮迭代（2026-07-24~27，本�
 related:
   - tree-commander SKILL v2.9.2（指挥官手册，3 层树推进）
   - tree-worker SKILL v2.6（worker 手册）
-  - tree-auditor SKILL v1.0（审计手册，位于 D:/Codes/tree-harness/skills/tree-auditor/ + pro 实例 skills，不在 release 工作区 skills）
+  - tree-auditor SKILL v1.0（审计手册，位于 D:/Codes/proma-patches/skills/tree-auditor/ + pro 实例 skills，不在 release 工作区 skills）
 workspace: C:/Users/sir_c/.proma/agent-workspaces/proma（Proma改造探索）
 ```
 
@@ -157,13 +157,13 @@ workspace: C:/Users/sir_c/.proma/agent-workspaces/proma（Proma改造探索）
 
 每项改进（引擎/SKILL）按：
 
-1. **design** → `D:/Codes/tree-harness/pr/<date>-<topic>/design.md`（根因 + 改动点 + 测试计划）
+1. **design** → `D:/Codes/proma-patches/pr/<date>-<topic>/design.md`（根因 + 改动点 + 测试计划）
 2. **implement** → 派实施子会话改 source（tree-harness/）；确定性小改动可父会话直接改
 3. **deploy** → cp source → `D:/Proma-dev/resources/app/dist/` + `node --check` + restart dev/pro
 4. **audit** → 派独立审计子会话（代码 + 功能 + 回归，给 verdict）
 5. **归档** → `pr/<date>-<topic>/results.md`
-6. **git push** → `cd /d/Codes/tree-harness && git add + commit + push origin release-0.13.16-hardening`
-7. **测试记录** → 跨实例测试进 `D:/Codes/tree-harness/tests/<NNN>-<topic>/`
+6. **git push** → `cd /d/Codes/proma-patches && git add + commit + push origin release-0.13.16-hardening`
+7. **测试记录** → 跨实例测试进 `D:/Codes/proma-patches/tests/<NNN>-<topic>/`
 
 ### §4.1 部署细节
 - **main.cjs**：sed 补丁（apply-patches.sh 编排）或直接 Edit 部署版（Proma 工作区 CLAUDE.md `C:/Users/sir_c/.proma/agent-workspaces/proma/CLAUDE.md` 允许两种方式；tree-harness CLAUDE.md 侧重 apply-patches.sh 编排）
@@ -173,8 +173,8 @@ workspace: C:/Users/sir_c/.proma/agent-workspaces/proma（Proma改造探索）
 - `.ps1` 必须 ASCII；Bash 新 shell 需 `export PATH="/c/Program Files/nodejs:$PATH"`
 
 ### §4.2 PR 档案位置（不放工作区 .context）
-- `D:/Codes/tree-harness/pr/<date>-<topic>/`（跟代码同 git 仓）
-- `D:/Codes/tree-harness/tests/<NNN>-<topic>/`
+- `D:/Codes/proma-patches/pr/<date>-<topic>/`（跟代码同 git 仓）
+- `D:/Codes/proma-patches/tests/<NNN>-<topic>/`
 
 ---
 
@@ -191,7 +191,7 @@ workspace: C:/Users/sir_c/.proma/agent-workspaces/proma（Proma改造探索）
 4. **AskUserQuestion 给用户选**：方案 A/B/C（如全做 / 只 P0 / 分批），推荐项放第一
 
 ### §5.1 改进 vs 项目边界
-- **proma 改造**（`D:/Codes/tree-harness/`）：引擎 + SKILL + 补丁（影响所有树形项目）
+- **proma 改造**（`D:/Codes/proma-patches/`）：引擎 + SKILL + 补丁（影响所有树形项目）
 - **项目改进**（`D:/Codes/multi-agent-collab-platform/`）：src/ 实现（只影响该项目，下个 Sprint）
 
 ---
@@ -246,7 +246,7 @@ multi-agent-collab-platform 基于 Proma 开源升级。LLM 基础层等模块**
 
 ## §9 文件索引
 
-### 改造工程（`D:/Codes/tree-harness/`，git: orphiczhou/proma-patches, branch release-0.13.16-hardening）
+### 改造工程（`D:/Codes/proma-patches/`，git: orphiczhou/proma-patches, branch release-0.13.16-hardening）
 - `tree-engine.cjs`（引擎 source）
 - `proma-dev-patches.cjs`（补丁 source：MCP 工具 + IPC + pi customTools）
 - `apply-patches.sh`（补丁编排 A-Q + 3 + L）
@@ -262,7 +262,7 @@ multi-agent-collab-platform 基于 Proma 开源升级。LLM 基础层等模块**
 
 ### SKILL（工作区）
 - release（source）：`C:/Users/sir_c/.proma/agent-workspaces/proma/skills/{tree-commander,tree-worker,tree-iterative-development}/`
-- tree-auditor：`D:/Codes/tree-harness/skills/tree-auditor/`（git-tracked source）+ `C:/Users/sir_c/.proma-pro/agent-workspaces/default/skills/tree-auditor/`（pro 实例同步）
+- tree-auditor：`D:/Codes/proma-patches/skills/tree-auditor/`（git-tracked source）+ `C:/Users/sir_c/.proma-pro/agent-workspaces/default/skills/tree-auditor/`（pro 实例同步）
 - pro：`C:/Users/sir_c/.proma-pro/agent-workspaces/default/skills/`（cp 同步）
 
 ### 项目（`D:/Codes/multi-agent-collab-platform/`）
@@ -287,11 +287,11 @@ multi-agent-collab-platform 基于 Proma 开源升级。LLM 基础层等模块**
    - 长期记忆：`C:/Users/sir_c/.proma/agent-workspaces/proma/.claude/memory/MEMORY.md`
 2. **读交接 + PR + 测试**：
    - 最近交接：`ls C:/Users/sir_c/.proma/agent-workspaces/proma/workspace-files/.context/handoff-*.md` 找最新
-   - 最近 PR：`ls -t D:/Codes/tree-harness/pr/` 找最新日期目录
-   - 测试：读 `D:/Codes/tree-harness/tests/` 下最新编号目录
+   - 最近 PR：`ls -t D:/Codes/proma-patches/pr/` 找最新日期目录
+   - 测试：读 `D:/Codes/proma-patches/tests/` 下最新编号目录
 3. **检查实例 + 部署**：
    - 发现实例：`mcp__remote-session__remote_discover_instances({refresh: true})` — 确认 release(19876) / dev(19877) / pro(19878) 在线
-   - 引擎同步：`diff D:/Codes/tree-harness/tree-engine.cjs D:/Proma-dev/resources/app/dist/tree-engine.cjs`
+   - 引擎同步：`diff D:/Codes/proma-patches/tree-engine.cjs D:/Proma-dev/resources/app/dist/tree-engine.cjs`
    - SKILL 版本：`grep '^version:' C:/Users/sir_c/.proma/agent-workspaces/proma/skills/tree-commander/SKILL.md`
    - pro SKILL 同步：`diff C:/Users/sir_c/.proma/agent-workspaces/proma/skills/tree-commander/SKILL.md C:/Users/sir_c/.proma-pro/agent-workspaces/default/skills/tree-commander/SKILL.md`
 4. **看进行中的 macp**：
@@ -308,8 +308,8 @@ multi-agent-collab-platform 基于 Proma 开源升级。LLM 基础层等模块**
 - **C1 演进**：macp3 68 → macp6 推断 76 → macp10 79 → **macp11 86（MiniMax-M3 异厂商独立签字，达 85+ 目标）**
 - **macp7-9 ✅** SKILL v2.9.5→v2.9.7 + 引擎 v0.21（接力协议 §13.3b + idle 多维 + audit_log severity + segment_add 评估 A3）；3 轮 collaboration 论证
 - **macp10 ✅** 缺陷3 runGwt + 缺陷4 evaluateCode 真修 + C1=79（MiniMax 签字）+ §13.3b 多层级 done 零 V10 撞击验证
-- **macp11 ✅** G1 featuresMissingSteps verdict（Judge +2，探针 17/17）+ G2 跨层 E2E（端到端 +4 保守）+ G3 三 yellow 清 + 自动化测试 +1 → **C1=86 收口**；root idle 复发 + CLI 兼容通道兜底 + 父会话补发 auditor brief。详见 `D:/Codes/tree-harness/pr/20260727-macp11/results.md`
-- **🎯 harness 完成标准 7/7 全达成** → `D:/Codes/tree-harness/pr/20260728-harness-final/FINAL-REPORT.md`
+- **macp11 ✅** G1 featuresMissingSteps verdict（Judge +2，探针 17/17）+ G2 跨层 E2E（端到端 +4 保守）+ G3 三 yellow 清 + 自动化测试 +1 → **C1=86 收口**；root idle 复发 + CLI 兼容通道兜底 + 父会话补发 auditor brief。详见 `D:/Codes/proma-patches/pr/20260727-macp11/results.md`
+- **🎯 harness 完成标准 7/7 全达成** → `D:/Codes/proma-patches/pr/20260728-harness-final/FINAL-REPORT.md`
 - **后续 roadmap**（超出本轮 scope）：A2 leaf_transfer_owner 引擎轻改 / Sandbox OS 级 / Electron IPC stub 实装 / judge 占位减 5 / 真实 Electron 进程级 E2E / SKILL §13 补 root idle 标准流程
 - **GLM-5.2 context 计算不准**（用户纠正）：usage_pct 虚高，判 session 卡死必须 ping 核实，记 `.claude/memory/glm-context-calc-inaccurate.md`
 

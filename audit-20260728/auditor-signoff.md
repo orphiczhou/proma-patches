@@ -3,7 +3,7 @@
 > **签字方**: MiniMax-M3（与 D1/D3/D5 的 DeepSeek-v4-pro、D2/D4/D6 的 GLM-5.2 异厂商）
 > **签字 leaf**: `audit-A-auditor`（session `7004a416-4b42-4a61-8751-827c38a152f9`，channel `b7e25505-c972-49e7-9173-ef14df3eaa3f`，provider=minimax）
 > **签字时间**: 2026-07-28 11:51 GMT+8
-> **签字对象**: `D:/Codes/tree-harness/audit-20260728/AUDIT-FINAL-REPORT.md`（DeepSeek-v4-pro / audit-root 总报告）+ D1-D6 六维度分报告
+> **签字对象**: `D:/Codes/proma-patches/audit-20260728/AUDIT-FINAL-REPORT.md`（DeepSeek-v4-pro / audit-root 总报告）+ D1-D6 六维度分报告
 > **签字立场**: 对抗性 + 独立。**不做橡皮图章**。macp2 教训（同厂商自评 70 → MiniMax 复评 47）警示本签字人：单一模型方容易递归同质化乐观偏差。
 
 ---
@@ -51,7 +51,7 @@ truth_about_root_self_assessment: |
 | **FINAL-REPORT §3.6 CLI 兼容通道 = P0 绕过口** | D1 / D2 / D6 | ✅ 确认 | 跨 3 个维度独立发现（D2 F14 直接列 10 项；D6 F1 给 4 个攻击场景 + PoC 代码；D1 GAP-R7 标 RED） |
 | **tree-state.json 零完整性校验** | D6 | ✅ 确认（D2/D3/D4/D5 未涉及此面） | 仅 D6 发现 — 直接编辑 = 无事后校验 — 引擎毫无察觉 |
 | **SKILL §13.3a vs 引擎 L1765 矛盾** | D2 | ✅ 源码核实 | L1765 `if (!isAuditor && !isRoot)` 确凿豁免 root/auditor；D3 F4 是内部"不走八步"但备选复用步骤 1-2 的次级矛盾，未直接说 root 豁免声明 |
-| **tree-iterative-development SKILL v1.4 文件缺失** | D1 | ✅ 旁证 | `D:/Codes/tree-harness/skills/` 只含 4 个（session-management/tree-auditor/tree-commander/tree-worker），无 tree-iterative-development |
+| **tree-iterative-development SKILL v1.4 文件缺失** | D1 | ✅ 旁证 | `D:/Codes/proma-patches/skills/` 只含 4 个（session-management/tree-auditor/tree-commander/tree-worker），无 tree-iterative-development |
 | **C1=86 平台铁证** | D4 | ✅ 信任 | D4 通过 mcp__session__get_session_info 平台级核验 provider=minimax/MiniMax-M3，属硬证据 |
 | **SKILL v2.9.7 4 RED 内部矛盾（§11/§14/§13.3a F4）** | D3 | ✅ 内容合理 | F1（12/17）/F2（强制/可选）/F3（缺模板）/F4（八步/复用）— 均为同份 SKILL 内部矛盾，可独立判定 |
 | **FINAL-REPORT §二 macp6 数据点标签错配** | D4 | ✅ 独立可证 | macp6 同轮 MiniMax 观察员 80-83 高于 GLM 自评 76，与 macp2 方向相反 |
@@ -184,7 +184,7 @@ limitations:
 
 ```
 本签字人 MiniMax-M3（provider=minimax，channel=b7e25505-c972-49e7-9173-ef14df3eaa3f），
-作为 audit-A-auditor leaf，对 D:/Codes/tree-harness/audit-20260728/AUDIT-FINAL-REPORT.md
+作为 audit-A-auditor leaf，对 D:/Codes/proma-patches/audit-20260728/AUDIT-FINAL-REPORT.md
 及 D1-D6 分报告进行独立异厂商对抗性审计后，做出如下签字：
 
 ✅ 签字：pass_with_minor（通过但有保留）
@@ -214,4 +214,4 @@ limitations:
 
 **审计完成时间**: 2026-07-28 11:51 GMT+8
 **审计方**: audit-A-auditor (Proma Agent, MiniMax-M3)
-**产出**: D:/Codes/tree-harness/audit-20260728/auditor-signoff.md
+**产出**: D:/Codes/proma-patches/audit-20260728/auditor-signoff.md

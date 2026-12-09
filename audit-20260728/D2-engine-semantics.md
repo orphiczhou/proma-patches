@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 审计对象 | `D:/Codes/tree-harness/tree-engine.cjs` |
+| 审计对象 | `D:/Codes/proma-patches/tree-engine.cjs` |
 | 实际行数 | **5766 行**(任务契约称 5425 行,实际多 341 行,存在增量) |
 | 审计角色 | leaf_id=`audit-D2-commander`,tree_id=`audit` |
 | 审计方法 | 纯源码静态阅读,逐路径核验,**不信任 SKILL/FINAL-REPORT 声称** |

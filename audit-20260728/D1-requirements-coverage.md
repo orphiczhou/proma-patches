@@ -208,7 +208,7 @@ claimed: "✅ SKILL v1.4（§1.1 macp3-11 实证表 + §10.1 进度快照）；�
          pr/20260727-macp{6,7,9,10,11}/"
 reality: |
   - SKILL 文件 tree-iterative-development 在以下位置均不存在:
-    * D:/Codes/tree-harness/skills/ (项目源目录)
+    * D:/Codes/proma-patches/skills/ (项目源目录)
     * C:/Users/sir_c/.proma-pro/agent-workspaces/default/skills/ (Pro 部署)
     * C:/Users/sir_c/.proma-dev/agent-workspaces/default/skills/ (Dev 部署)
   - Glob 搜索 "**/tree-iterative-development*" 在 tree-harness 全目录零结果。
@@ -217,7 +217,7 @@ reality: |
   - FINAL-REPORT L93-94 提到 "配套 memory 14 条" 在 .proma/ 路径，但该路径
     不包含 SKILL 文件（SKILL 在 .proma-pro/ 或 .proma-dev/）。
 evidence:
-  - Glob: D:/Codes/tree-harness/skills/**/tree-iterative-development* → 0 files
+  - Glob: D:/Codes/proma-patches/skills/**/tree-iterative-development* → 0 files
   - Glob: ~/.proma-pro/.../skills/**/tree-iterative-development* → 0 files
   - Glob: ~/.proma-dev/.../skills/**/tree-iterative-development* → 0 files
   - FINAL-REPORT L91: "SKILL v1.4（§1.1 macp3-11 实证表 + §10.1 进度快照）"
@@ -288,7 +288,7 @@ findings:
     desc: "tree-iterative-development SKILL v1.4 文件不存在"
     detail: |
       FINAL-REPORT 标准 7 声称产出 "SKILL v1.4"，但在以下路径均未找到文件:
-      - D:/Codes/tree-harness/skills/tree-iterative-development/
+      - D:/Codes/proma-patches/skills/tree-iterative-development/
       - ~/.proma-pro/agent-workspaces/default/skills/tree-iterative-development/
       - ~/.proma-dev/agent-workspaces/default/skills/tree-iterative-development/
       如果文件在其他位置，FINAL-REPORT 未标注路径。
@@ -422,7 +422,7 @@ findings:
       pr/20260727-macp{6,7,9,10,11}/ 五个 PR 档案目录均存在，
       包含 design/results/audit 等文档。归档符合 CLAUDE.md 的文档治理要求。
     severity: green
-    evidence: "Glob: D:/Codes/tree-harness/pr/20260727-macp*/ → 5 directories"
+    evidence: "Glob: D:/Codes/proma-patches/pr/20260727-macp*/ → 5 directories"
 ```
 
 ---
@@ -527,4 +527,4 @@ recommendation: |
 > **审计者签名**: audit-D1-commander (Proma Agent, DeepSeek-v4-pro)
 > **审计方法**: 逐条文档对比 + 文件存在性验证 + 需求-实现映射
 > **限制声明**: 未读 tree-engine.cjs 源码（D2 职责），仅限于文档级证据
-> **产出**: D:/Codes/tree-harness/audit-20260728/D1-requirements-coverage.md
+> **产出**: D:/Codes/proma-patches/audit-20260728/D1-requirements-coverage.md

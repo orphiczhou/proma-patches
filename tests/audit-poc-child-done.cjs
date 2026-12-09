@@ -18,7 +18,7 @@ const fs = require('fs');
 const os = require('os');
 const crypto = require('crypto');
 
-const ENGINE_PATH = 'D:/Codes/tree-harness/tree-engine.cjs';
+const ENGINE_PATH = 'D:/Codes/proma-patches/tree-engine.cjs';
 const ENGINE_DIR = path.dirname(ENGINE_PATH);
 const SECRET_PATH = path.join(ENGINE_DIR, '.tree-engine-secret');
 const engine = require(ENGINE_PATH);

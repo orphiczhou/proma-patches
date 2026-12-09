@@ -120,8 +120,8 @@ pro 09:58 重启（macp4 dist 加载）后，触发 macp3 root（c7494c62-c41e-4
 
 ## 7. 交付物
 
-- `D:/Codes/tree-harness/tree-engine.cjs`（P0-E）
-- `D:/Codes/tree-harness/proma-dev-patches.cjs`（P1-B R7-sibling-send + P0-D 延迟）
+- `D:/Codes/proma-patches/tree-engine.cjs`（P0-E）
+- `D:/Codes/proma-patches/proma-dev-patches.cjs`（P1-B R7-sibling-send + P0-D 延迟）
 - `C:/Users/sir_c/.proma/agent-workspaces/proma/skills/tree-commander/SKILL.md`（v2.9.3）
 - `C:/Users/sir_c/.proma/agent-workspaces/proma/.claude/memory/{macp3-e-no-ownership,macp3-root-done-gate}.md`
-- `D:/Codes/tree-harness/pr/20260725-macp4-harness-planning/`（summary + engine/skill-evaluation + skill-implementation + test-macp4-engine + results）
+- `D:/Codes/proma-patches/pr/20260725-macp4-harness-planning/`（summary + engine/skill-evaluation + skill-implementation + test-macp4-engine + results）

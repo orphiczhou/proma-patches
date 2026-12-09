@@ -443,7 +443,7 @@ nanju04 测试（pro e2e，GLM-5.2 commander）派 4 worker 产 04_API_SPEC 细�
 
 **commander 层观察**：GLM-5.2 对协议步骤不熟，靠撞错试错推进（E_SELFCHECK_INVALID / E_ALIGNMENT_NOT_VERIFIED 漏步骤4 / E_DELIVERABLE_MISSING / E_SCHEMA_INVALID root milestones 空），最终都修对（引擎门禁起作用）。关键简化=跳过 auditor leaf（冷启动期 root 当 auditor 不算违规，但跳过了独立审查防线）。
 
-**改动（仅 `D:\codes\tree-harness\`，未动 pro 引擎/patches/nanju）**：
+**改动（仅 `D:\codes\proma-patches\`，未动 pro 引擎/patches/nanju）**：
 1. **CLAUDE.md** 新增 P0 教训节（macp2 后）：事故+根因链+4 铁律+brief checklist+prefix 副根因。与 macp2 互补定位（macp2=调用形式钉死防成本；nanju=审计义务不可标可选防质量）。
 2. **tree-commander SKILL §14.1** 措辞明确化（仅加一条触发条件，不动 §14.2-14.6 逻辑）：`🔴 重要产出类文档任务（设计文档/API规格/架构文档/PRD/数据模型等正式交付物）：产出后必须按 §14.2 派 auditor 复核...仍属 §14 审计范围（nanju04 教训）`。
 3. **.context/note.md** 本条目（交叉引用）。
@@ -490,7 +490,7 @@ e2e03 之后的负面场景机制验证。主会话 a5c20252 作编排方精确�
 
 ## 🔖 2026-07-14 e2e03 端到端真实项目验证✅（tree-system 补丁形式 GLM-5.2 自主协作跑通，全自主 tree-harness 子会话）
 
-Sprint 6 之后「真实项目端到端验证」。在 pro（引擎 5532fa5f + patches 339082af + SKILL 8b2d20f2）由 **GLM-5.2 commander(124ccb14) 自主**端到端跑通 tree-system：1 root + 3 worker（create_session 非 fork 派生，77ms 内并行）+ 1 auditor(role=auditor)，**全部 status=done**，产出 **1157 行**架构形式化文档落到 `D:/codes/tree-harness/03_ARCHITECTURE/`（class-diagram.puml 205 / data-model.md 505 / sequence-diagrams×4 112+129+86+120）。完整报告 [e2e03-verification-2026-07-14.md](./active/e2e03-verification-2026-07-14.md)。
+Sprint 6 之后「真实项目端到端验证」。在 pro（引擎 5532fa5f + patches 339082af + SKILL 8b2d20f2）由 **GLM-5.2 commander(124ccb14) 自主**端到端跑通 tree-system：1 root + 3 worker（create_session 非 fork 派生，77ms 内并行）+ 1 auditor(role=auditor)，**全部 status=done**，产出 **1157 行**架构形式化文档落到 `D:/codes/proma-patches/03_ARCHITECTURE/`（class-diagram.puml 205 / data-model.md 505 / sequence-diagrams×4 112+129+86+120）。完整报告 [e2e03-verification-2026-07-14.md](./active/e2e03-verification-2026-07-14.md)。
 
 **Sprint 1-5 新机制实证矩阵**（8 项：6 触发 / 1 等价 / 1 无场景）：
 - ✅ **5件套持久化(S2)**：3 worker leaf 全持久化 brief/dod/report_protocol/autonomy/self_audit，worker done.tried 记「tree_leaf_get 读 5 件套」。
@@ -633,10 +633,10 @@ Sprint 3 Phase D 三项全部完成，全量 **215/0 零回归**（164 基线 + 
 
 **问题**（父会话核实发现的治理缺口）：6 核心测试 `ENGINE_PATH` 全指向旧源
 `C:/Users/sir_c/.proma/.../workspace-files/tree-engine.cjs`（md5 `42ba5d51`，4928 行，**不含** 5 件套/drift 联动/ctx 竹节/restore-tree_id 等所有 Sprint 1+2 新改动），而非权威源
-`D:/codes/tree-harness/tree-engine.cjs`（md5 `9f575fb8`，4961 行）。导致这 6 测试"94/0"验证的是**旧逻辑**，对新改动无回归保护（假绿灯）。
+`D:/codes/proma-patches/tree-engine.cjs`（md5 `9f575fb8`，4961 行）。导致这 6 测试"94/0"验证的是**旧逻辑**，对新改动无回归保护（假绿灯）。
 
 **改动**（最小改动，与 sprint2 测试已确立模式一致）：6 文件 `const ENGINE_PATH` 字符串值从旧源路径改为权威源绝对路径
-`'D:/codes/tree-harness/tree-engine.cjs'`：
+`'D:/codes/proma-patches/tree-engine.cjs'`：
 - auditor-role / iss003-review-gate / p0-1-sync-fix / p0-3-status-transition / p1b-fix-evidence / subagent-lifecycle
 - 选绝对路径而非 dbc-spec 的 `_findEngine`：`.context/plan/` 位置固定（dbc-spec 用 `_findEngine` 是因 assets 会被 cp 到 test-sandbox/激活 assets 等多处，需自适应；6 核心测试无此需求，直指权威源更简单可读）
 
@@ -653,7 +653,7 @@ Sprint 3 Phase D 三项全部完成，全量 **215/0 零回归**（164 基线 + 
 **失败用例判断**：**无失败**。6 测试验证的特性（auditor role P0a / ISS-003 review 门禁 / P0-1 done 同步 / P0-3 状态流转 / P1b fix_evidence / subagent 入树）均为 Sprint 1 之前特性，权威源完全兼容——引擎只加了新东西（5 件套/drift 联动/ctx 竹节/restore tree_id），未删旧逻辑。无需改任何测试期望。
 
 **🔴 测试治理原则（权威源唯一）**：
-1. 所有测试 `ENGINE_PATH` 必须指向权威源 `D:/codes/tree-harness/tree-engine.cjs`，**严禁**指 `workspace-files/` 旧源（已非权威，md5 `42ba5d51`，无新改动）。
+1. 所有测试 `ENGINE_PATH` 必须指向权威源 `D:/codes/proma-patches/tree-engine.cjs`，**严禁**指 `workspace-files/` 旧源（已非权威，md5 `42ba5d51`，无新改动）。
 2. 新增测试一律用绝对路径直指权威源（`.context/plan/*`），或参照 dbc-spec `_findEngine`（assets 多副本场景）——本质都是"候选首位权威源"。
 3. 「X/0 绿」的可信前提是确认被测引擎 = 权威源 md5 `9f575fb8`。假绿灯根因 = require 旧源（本次）或期望过时（dbc-spec 上次），两者都是文档/测试失同步。
 4. 当前可信基线：**164/0 全量真实验证权威源**（6 核心 94/0 真实化 + dbc-spec 39/0 + sprint2 31/0）。此前"6 核心 94/0"是假绿灯，现已恢复真实可信。
@@ -761,7 +761,7 @@ Pro 实例重启（taskkill Proma-green + start-pro.bat），powershell 确认�
 
 dbc-spec.cjs（skills/tree-commander/assets/）过时两处，subAgent 修 + 父会话独立验证 **39/0**：
 
-1. **_findEngine 修**：候选首位加权威源 `D:/codes/tree-harness/tree-engine.cjs`（原首位 patch-l 不存在 → fallback 旧版，是失守根因）。现默认 require 权威源。
+1. **_findEngine 修**：候选首位加权威源 `D:/codes/proma-patches/tree-engine.cjs`（原首位 patch-l 不存在 → fallback 旧版，是失守根因）。现默认 require 权威源。
 2. **14 用例期望对齐 V10/IHL**（无引擎回归，全是 dbc-spec 过时）：
    - milestone 校验前置（A1/V3/V9-a，done 前 milestone 必须 audit_pass+非空）
    - auditor 独立性加严（A2-c/A7/A3-c/V5b×3/V4-c/CP2/V5b-tamper，11 条；V10-auditor-active 三要件 → setupTreeWithAuditor 用 root 信任锚激活）
@@ -821,13 +821,13 @@ Sprint 1 两个 🔴 清掉，**Sprint 1（基线收尾）全部完成**：
 
 ## 🔖 2026-07-11 补 user-stories.md（01_PRD/，补 SubAgent A 缺口）
 
-补 `D:/codes/tree-harness/01_PRD/user-stories.md`：把 Layer1 + Layer2 场景**合并去重**转写成 **8 个标准 user story**（As-a/I-want/so-that + Given/When/Then 验收 + MoSCoW 优先级）+ 3 个 Won't。
+补 `D:/codes/proma-patches/01_PRD/user-stories.md`：把 Layer1 + Layer2 场景**合并去重**转写成 **8 个标准 user story**（As-a/I-want/so-that + Given/When/Then 验收 + MoSCoW 优先级）+ 3 个 Won't。
 
 优先级矩阵结论：**4 个完全可用**（US-002 深度Fork / US-005 洁净室 / US-007 事故复盘 / US-008 外部编排），**3 个部分可用**（US-001 主线并行+审计 / US-004 多视角评审，依赖 auditor fallback 修复），**1 个 Must 核心未实现**（US-003 竹节交接，ctx 自动触发未做，Sprint 2 补）。供 sprint-plan 排期 + 测试引用。
 
 ## 🔖 2026-07-11 方法论补建完成（会话 bbdefd1e，05_PROJECT_PLAN/ 3 份）
 
-建 `D:/codes/tree-harness/05_PROJECT_PLAN/` 目录，补建 3 份方法论文档（基于 SubAgent C 分析）：
+建 `D:/codes/proma-patches/05_PROJECT_PLAN/` 目录，补建 3 份方法论文档（基于 SubAgent C 分析）：
 
 - **methodology-coverage-audit.md**：把 V10「内容有效性」原则推广到方法论自身的自审。对照中期评价 6 条死硬约束逐条核实：**0/6 完全激活，3/6 部分（V5b alignment / §14 auditor / 三档纠偏），3/6 仍纸面（milestone_add / 5件套持久化 / ctx竹节）**。提出定期复审 + 纸面/软约束/刚性三档标注机制。
 - **sprint-plan.md**：从事后追溯（CHANGELOG）转事前承诺。6 个 Sprint（基线收尾 / 约束激活 / Phase D / 跨工作区+TAO / 安全根治 / 产品化验证）+ 依赖图 + 版本里程碑 v0.17→v1.0。诚实声明 Sprint 估算缺历史数据 + 部分 Sprint 跨仓/外部依赖。
@@ -837,7 +837,7 @@ Sprint 1 两个 🔴 清掉，**Sprint 1（基线收尾）全部完成**：
 
 ## 🔖 2026-07-11 产品设计补建完成（会话 bbdefd1e，01_PRD/ 5 份 P0）
 
-确认框架：**上游补丁 + 两层客户**（直接客户=Proma 维护者衡量合并；最终受益者=AI 开发团队衡量协作收益）。建 `D:/codes/tree-harness/01_PRD/` 目录，起草 5 份 P0 文档：
+确认框架：**上游补丁 + 两层客户**（直接客户=Proma 维护者衡量合并；最终受益者=AI 开发团队衡量协作收益）。建 `D:/codes/proma-patches/01_PRD/` 目录，起草 5 份 P0 文档：
 
 - **product-positioning.md**：定位纲领（两层客户 + 四说统合 + 边界声明 + 用 macp2/audit-gate/v626 实证论证安全 ROI）
 - **layer2-user-scenarios.md**：Layer 2 五场景（①并行实现+独立审计⭐ ②对抗洁净室 ③竹节交接+甜点区 ④多视角设计评审 ⑤事故复盘+IHL）+ 场景↔能力映射矩阵
@@ -869,7 +869,7 @@ Sprint 1 两个 🔴 清掉，**Sprint 1（基线收尾）全部完成**：
 ## 🔖 2026-07-11 文档治理 A1/A2/C 完成（会话 bbdefd1e，建可信基线第1步）
 
 **A1 错误码字典对齐**：
-- 新建 `D:/codes/tree-harness/ERROR-CODES.md`（49 个错误码 = tree-engine 42 + patches 独有 7，从 TH 权威源自动抽取，分 7 类含触发条件/归属/行号）
+- 新建 `D:/codes/proma-patches/ERROR-CODES.md`（49 个错误码 = tree-engine 42 + patches 独有 7，从 TH 权威源自动抽取，分 7 类含触发条件/归属/行号）
 - 补全 API.md §5（原 37 → 现 49，补 12 缺口：`E_DELIVERABLE_EMPTY`/`E_REVIEW_*`×3/`E_SESSION_NOT_ALIVE`/`E_STATUS_TRANSITION_INVALID`/`E_SUBAGENT_BUDGET_EXCEEDED` + patches 的 `E_NO_OWNERSHIP`/`E_DELEGATION_TOO_DEEP`/`E_SESSION_BUDGET_EXCEEDED`/`E_TARGET_NOT_FOUND`/`E_WORKSPACE_REQUIRED`）
 - API.md §5.5 加 ERROR-CODES.md 权威源引用
 
@@ -892,7 +892,7 @@ Sprint 1 两个 🔴 清掉，**Sprint 1（基线收尾）全部完成**：
 - `TH/tree-engine.cjs` ← workspace-files（4928 行，md5 `42ba5d51`，含 07-09 caller-binding 修复）✅ md5+node -c 通过
 - `TH/proma-dev-patches.cjs` ← **PRO dist**（3129 行，md5 `cbc0f133`，含 create_session budget 护栏 + P0b 废止 tao-watcher audit_log）。**注：WS 落后 PRO 20 行（budget 只部署 dist 没回写 WS），PRO 才是 patches 最新** ✅
 - `proma-mcp-server.cjs` 5 处 md5 一致，未动
-- CLAUDE.md 三处更新：项目结构（权威源声明+行数 4928/3129）、部署口诀（`workspace-files` → `D:/codes/tree-harness`）、BUG-2 状态（待修 → ✅已解决 07-09 会话 4fee5a45，vcb2 实证）
+- CLAUDE.md 三处更新：项目结构（权威源声明+行数 4928/3129）、部署口诀（`workspace-files` → `D:/codes/proma-patches`）、BUG-2 状态（待修 → ✅已解决 07-09 会话 4fee5a45，vcb2 实证）
 
 **关键修正（再次确认）**：BUG-2（leaf_add caller-binding）实际已于 07-09 下午修复并 pro 实证，多文档标「待修」是失同步。TH 权威源现已含修复。
 
@@ -900,14 +900,14 @@ Sprint 1 两个 🔴 清掉，**Sprint 1（基线收尾）全部完成**：
 
 ## 🔖 2026-07-09 设计文件缺口分析 + 待改进报告（会话 bbdefd1e，5路 SubAgent 并行）
 
-参照 nanju（`D:\Codes\multi-agent-collab-platform`）01-06 产品设计文档体系，5 路 general-purpose SubAgent 并行深读（A 产品定位 / B 架构API / C 方法论流程 / D 安全缺陷汇总 / E note.md 挖掘）+ 父会话交叉印证，产出两份报告（落 `D:/codes/tree-harness/.context/active/`）：
+参照 nanju（`D:\Codes\multi-agent-collab-platform`）01-06 产品设计文档体系，5 路 general-purpose SubAgent 并行深读（A 产品定位 / B 架构API / C 方法论流程 / D 安全缺陷汇总 / E note.md 挖掘）+ 父会话交叉印证，产出两份报告（落 `D:/codes/proma-patches/.context/active/`）：
 
 - **[design-files-mapping-2026-07-09.md](../../../../../../codes/tree-harness/.context/active/design-files-mapping-2026-07-09.md)** — 设计文件结构映射：对照 01-06 模板逐域评估，P0 缺口 6 份 + P1 缺口 10 份新建清单 + 文档治理建议。
 - **[improvement-report-2026-07-09.md](../../../../../../codes/tree-harness/.context/active/improvement-report-2026-07-09.md)** — 待改进报告：13 条逻辑不自洽 + 36 条设计问题（P0-P3）+ 5 聚类根因 + Top7 优先级 + 推进路径三档。
 
 **关键交叉印证修正（避免后续误判）**：
 1. ✅ **BUG-2（leaf_add caller-binding）实际已解决**（07-09 下午会话 4fee5a45，vcb2 实证拦截生效）。`tree-harness/CLAUDE.md` + audtest 材料 + handoff 标「待修」是**文档失同步**（停留在 07-09 上午）。→ 归入 P1-D03。
-2. ⚠️ **存在两个并行 `.context`**（`D:/codes/tree-harness/.context` vs workspace-files/.context），note.md 已漂移（tree-harness 版停 07-07，本文件到 07-09）。→ 归入 P1-D04，建议统一到 tree-harness 为唯一源。
+2. ⚠️ **存在两个并行 `.context`**（`D:/codes/proma-patches/.context` vs workspace-files/.context），note.md 已漂移（tree-harness 版停 07-07，本文件到 07-09）。→ 归入 P1-D04，建议统一到 tree-harness 为唯一源。
 3. ⚠️ **TaoWatcher「0 触发」需限定场景**：macp4-A4（auditor 错配）+ macp2/3/4 0 触发；但 vcb2 验证（07-09 18:20）中正常 worker 场景**多次触发**（W-01/W-08），证实 watcher 在 pro 确实运行。
 
 **核心结论**：tree-harness 文档「安全加固/事故复盘/运维知识」极强，但「产品设计视角（PRD/类图/team-config）」缺位，Layer2（80% 代码）零用户场景处于「实现自证需求」。给系统性推进的三个抉择：① 文档治理 vs 功能加固先做哪个 ② 产品设计正向补建是否现在做 ③ TaoWatcher/auditor role 命运（救活/砍掉）。

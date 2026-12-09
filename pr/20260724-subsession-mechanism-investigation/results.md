@@ -89,6 +89,6 @@ if (_forkNewDepth > 0) {
 
 ## 7. 交付物
 
-- `D:/Codes/tree-harness/apply-patches.sh`（补丁 Q）
-- `D:/Codes/tree-harness/proma-dev-patches.cjs`（P1 报错扩展 + P1+ identityPrompt）
-- `D:/Codes/tree-harness/pr/20260724-subsession-mechanism-investigation/{design.md, implementation-p0.md, implementation-p1.md, results.md}`
+- `D:/Codes/proma-patches/apply-patches.sh`（补丁 Q）
+- `D:/Codes/proma-patches/proma-dev-patches.cjs`（P1 报错扩展 + P1+ identityPrompt）
+- `D:/Codes/proma-patches/pr/20260724-subsession-mechanism-investigation/{design.md, implementation-p0.md, implementation-p1.md, results.md}`

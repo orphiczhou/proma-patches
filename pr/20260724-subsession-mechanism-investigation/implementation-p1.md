@@ -2,7 +2,7 @@
 
 > 实施者：dc4cc332（pi 子会话，P1 实施）
 > 实施日期：2026-07-25
-> 改动文件：`D:/Codes/tree-harness/proma-dev-patches.cjs`
+> 改动文件：`D:/Codes/proma-patches/proma-dev-patches.cjs`
 
 ---
 
@@ -51,7 +51,7 @@ return { ok: false, error: { code: 'E_DELEGATION_TOO_DEEP', msg: `fork denied: d
 ### 语法检查
 
 ```
-$ node --check /d/Codes/tree-harness/proma-dev-patches.cjs
+$ node --check /d/Codes/proma-patches/proma-dev-patches.cjs
 (exit code 0, no output)
 ```
 

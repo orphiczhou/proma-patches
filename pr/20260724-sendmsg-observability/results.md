@@ -77,7 +77,7 @@
 
 ## 6. 交付物
 
-- `D:/Codes/tree-harness/tree-engine.cjs`（cmdCommunicationLog/List + dispatchCommunication + dispatch case）
-- `D:/Codes/tree-harness/proma-dev-patches.cjs`（buildTreeTable 注册 2 工具）
-- `D:/Codes/tree-harness/pr/20260724-sendmsg-observability/{design.md, results.md, test-p12.cjs}`
+- `D:/Codes/proma-patches/tree-engine.cjs`（cmdCommunicationLog/List + dispatchCommunication + dispatch case）
+- `D:/Codes/proma-patches/proma-dev-patches.cjs`（buildTreeTable 注册 2 工具）
+- `D:/Codes/proma-patches/pr/20260724-sendmsg-observability/{design.md, results.md, test-p12.cjs}`
 - `C:/Users/sir_c/.proma/agent-workspaces/proma/skills/tree-commander/SKILL.md`（v2.9）
