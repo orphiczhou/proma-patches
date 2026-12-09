@@ -14,6 +14,10 @@
 #   修复：解包后若 app/node_modules/zod 缺失，从 assets/vendor/zod（4.4.3，取自 0.15.7 官方包）补入。
 # 补丁 Q (v0.20): Pi 运行时 collaboration 注入条件对齐 Claude（修复 delegationDepth 伪可用陷阱）
 # v0.21 (2026-12-09): 新增补丁 R（恢复 OpenCode Go 渠道）+ 补丁 S（Proma 官方渠道可关闭）
+#   R11: decryptKey 去首尾空白（粘贴的 key 常带前导空格；pi SDK 用 fetch 不 trim，
+#   会出现「配置里测试通过、会话里 401 requires an API key」）。
+#   注意 agent-runtime.cjs 是独立打包（会话运行时），R1/R2/R3 必须同时打到它——
+#   只打 main.cjs 会表现为「渠道配置里测试通过，但会话里仍报渠道已停用」。
 #   0.23.62 商业版主动移除了 opencode-go-openai：加载时 purge 直接删存量渠道、buildModel 硬抛停用、
 #   isCommercialChannelAllowed 拉黑、normalizePiApi/candidatePiProviders 无该分支、renderer 供应商下拉也删了。
 #   补丁 R 逐处还原；补丁 S 解除官方渠道 enabled 硬编码 true。
@@ -181,7 +185,7 @@ grep -q 'PROMA_INDEPENDENT_PROFILE' "$TMPDIR/main-patched.cjs" && echo "    (补
 # 补丁 S (v0.21)：Proma 官方渠道可关闭 —— updateChannel 原硬编码 enabled:true，UI 开关点了会被改回。
 #   设 PROMA_SKIP_S_OFFICIAL=1 可跳过此补丁。
 echo "  补丁 R/S: 恢复 OpenCode Go + 官方渠道可关闭..."
-node "$SCRIPT_DIR/assets/patch-opencode-and-official.cjs" "$TMPDIR/main-patched.cjs" "$TMPDIR/app/dist/renderer/assets" \
+node "$SCRIPT_DIR/assets/patch-opencode-and-official.cjs" "$TMPDIR/main-patched.cjs" "$TMPDIR/app/dist/renderer/assets" "$TMPDIR/app/dist/agent-runtime.cjs" \
   && echo "    (补丁 R/S 已打)" || echo "    (补丁 R/S 未完全匹配，见上方明细!!!)"
 
 echo "  补丁处理完成（v0.21 保留 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q/补丁R/补丁S；A/C/D/F/G/H 已废弃）"
@@ -200,6 +204,13 @@ cp "$TMPDIR/main-patched.cjs" "$PROMA_DEV/resources/app/dist/main.cjs"
 cp "$SCRIPT_DIR/proma-dev-patches.cjs" "$PROMA_DEV/resources/app/dist/"
 cp "$SCRIPT_DIR/proma-mcp-server.cjs" "$PROMA_DEV/resources/app/dist/"
 cp "$SCRIPT_DIR/tree-engine.cjs" "$PROMA_DEV/resources/app/dist/"
+# agent-runtime.cjs 是会话运行时的独立打包（模型构建在这里），补丁 R1/R2/R3 已打进 $TMPDIR 版本
+if [ -f "$TMPDIR/app/dist/agent-runtime.cjs" ]; then
+  cp "$TMPDIR/app/dist/agent-runtime.cjs" "$PROMA_DEV/resources/app/dist/agent-runtime.cjs"
+  echo "  agent-runtime.cjs 已部署（含补丁 R1/R2/R3）"
+else
+  echo "  ⚠ 缺 $TMPDIR/app/dist/agent-runtime.cjs，会话仍会报渠道已停用"
+fi
 echo "  文件已部署到 $PROMA_DEV/resources/app/dist/"
 
 # 同步 renderer

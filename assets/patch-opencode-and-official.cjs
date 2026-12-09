@@ -14,6 +14,10 @@
  *     R7 PROVIDER_DEFAULT_URLS 该 provider 的默认值是空串 → UI 地址空白、且「测试/拉取模型」
  *                              都要求 baseUrl 非空（`!Ut && !f.trim()` 直接 return，点了没反应）
  *     R8 testChannelDirect     switch 缺分支 → 「测试」报不支持的供应商
+ *   agent-runtime.cjs（会话运行时的独立打包，模型构建在这里，不在 main.cjs！）
+ *     R1 normalizePiApi / R2 candidatePiProviders / R3 buildModel —— 同样要打
+ *     这是「渠道配置里测试通过、但会话里仍报『渠道已停用』」的真正原因：
+ *     main.cjs 只管渠道管理与测试，Agent 会话跑在 utility 进程的 agent-runtime.cjs
  *   渲染层
  *     R5 供应商下拉 nfn        列表里删掉了该 provider → 选不到
  *     R9 moe 默认地址表        同样是空串 → 表单里地址空白
@@ -28,7 +32,8 @@
  *   - 不删 DISALLOWED_COMMERCIAL_PROVIDERS 成员：删了仍会撞 baseUrl===默认值(空串) 那条判断
  *
  * 用法：
- *   node patch-opencode-and-official.cjs <main.cjs> [renderer-assets-dir]
+ *   node patch-opencode-and-official.cjs <main.cjs> [renderer-assets-dir] [agent-runtime.cjs]
+ *   省略第 4 参时自动探测 main.cjs 同目录下的 agent-runtime.cjs
  * 环境变量：
  *   PROMA_SKIP_S_OFFICIAL=1  跳过补丁 S（官方渠道保持不可关闭）
  */
@@ -40,6 +45,11 @@ const OPENCODE_BASE_URL = "https://opencode.ai/zen/go/v1";
 
 const mainPath = process.argv[2];
 const rendererDir = process.argv[3];
+let runtimePath = process.argv[4];
+if (!runtimePath) {
+  const guess = path.join(path.dirname(mainPath || "."), "agent-runtime.cjs");
+  if (fs.existsSync(guess)) runtimePath = guess;
+}
 const skipS = process.env.PROMA_SKIP_S_OFFICIAL === "1";
 
 if (!mainPath) {
@@ -113,33 +123,46 @@ function patchIdem(label, text, from, to, opts = {}) {
 let main = fs.readFileSync(mainPath, "utf-8");
 const mainBefore = main;
 
+/**
+ * 模型构建路径的补丁（R1/R2/R3）。
+ * 必须同时打到 main.cjs 与 agent-runtime.cjs：
+ * 前者是主进程（渠道管理/测试），后者是 utility 进程（真正跑 Agent 会话）。
+ * 只打 main 会出现「配置里测试通过，会话里仍报渠道已停用」。
+ */
+function applyModelPatches(labelPrefix, text) {
 // R1: normalizePiApi —— OpenCode Go 是 OpenAI 协议
 //   注：同样 case 组合在 inferReasoningTransport 里也有一份，故按函数体定位
-main = patchIdem(
+text = patchIdem(
   "R1 normalizePiApi: opencode-go-openai → openai-completions",
-  main,
+  text,
   '    case "qwen-token-plan":\n    case "custom":\n      return "openai-completions";',
   '    case "qwen-token-plan":\n    case "opencode-go-openai":\n    case "custom":\n      return "openai-completions";',
   { marker: 'case "opencode-go-openai":\n    case "custom":', inFunction: "function normalizePiApi(provider, modelId, modelApiProtocol) {" }
 );
 
 // R2: candidatePiProviders —— 指向 pi-ai 内置的 opencode-go 模型目录
-main = patchIdem(
+text = patchIdem(
   "R2 candidatePiProviders: opencode-go-openai → ['opencode-go']",
-  main,
+  text,
   '    case "minimax":\n      return ["minimax", "minimax-cn"];',
   '    case "opencode-go-openai":\n      return ["opencode-go"];\n    case "minimax":\n      return ["minimax", "minimax-cn"];',
   { marker: 'case "opencode-go-openai":\n      return ["opencode-go"];' }
 );
 
 // R3: buildModel —— 移除「渠道已停用」硬拦截
-main = patchIdem(
+text = patchIdem(
   "R3 buildModel: 移除 opencode-go 停用拦截",
-  main,
+  text,
   '  if (input.provider === "opencode-go-openai") {\n    throw new Error("OpenCode Go \\u6E20\\u9053\\u5DF2\\u505C\\u7528\\uFF0C\\u8BF7\\u9009\\u62E9\\u5176\\u4ED6\\u6E20\\u9053");\n  }\n',
   '  // [补丁 R3] OpenCode Go 停用拦截已移除\n',
   { marker: "[补丁 R3]", absentIsApplied: true }
 );
+
+  return text;
+}
+
+console.log("[main.cjs] 模型构建路径（R1/R2/R3）");
+main = applyModelPatches("[main]", main);
 
 // R4: isCommercialChannelAllowed —— 放行（否则加载时被 purge、保存时被 assert 拒绝）
 main = patchIdem(
@@ -177,6 +200,27 @@ main = patchIdem(
   { marker: 'case "opencode-go-openai":\n      case "custom":\n        return await testOpenAICompatible' }
 );
 
+// R11: decryptKey —— 去掉 API Key 首尾空白
+//   粘贴时极易带上前导/尾随空格。pi SDK 用 fetch/undici 发请求，不会 trim，
+//   于是 `Authorization: Bearer  oc_sk_xxx` 变成双空格，服务端把 token 解析成空串
+//   → 401「requires an API key」。这是「配置里测试通过、会话里 401」的真正原因
+//   （测试走 Node http，会自行 trim）。
+main = patchIdem(
+  "R11 decryptKey: 去掉 API Key 首尾空白",
+  main,
+  '    return import_electron12.safeStorage.decryptString(buffer);',
+  '    return import_electron12.safeStorage.decryptString(buffer).trim();',
+  { marker: 'decryptString(buffer).trim()' }
+);
+
+main = patchIdem(
+  "R11b decryptKey: 明文分支同样 trim",
+  main,
+  'function decryptKey(encryptedKey) {\n  if (!import_electron12.safeStorage.isEncryptionAvailable()) {\n    return encryptedKey;\n  }',
+  'function decryptKey(encryptedKey) {\n  if (!import_electron12.safeStorage.isEncryptionAvailable()) {\n    return typeof encryptedKey === "string" ? encryptedKey.trim() : encryptedKey;\n  }',
+  { marker: 'typeof encryptedKey === "string" ? encryptedKey.trim()' }
+);
+
 // S1: 官方渠道 enabled 硬编码 true → 尊重前端传入值
 if (skipS) {
   console.log("  - S1 跳过（PROMA_SKIP_S_OFFICIAL=1）");
@@ -209,6 +253,24 @@ if (main !== mainBefore) {
   console.log(`  主进程已写入: ${mainPath}`);
 } else {
   console.log("  主进程无改动");
+}
+
+/* ================================================================== */
+/* Agent 运行时 agent-runtime.cjs（utility 进程，真正跑会话）           */
+/* ================================================================== */
+if (!runtimePath || !fs.existsSync(runtimePath)) {
+  console.log(`  - agent-runtime.cjs 未找到，跳过（会话仍会报「渠道已停用」）: ${runtimePath ?? "(未指定)"}`);
+} else {
+  console.log("");
+  console.log("[agent-runtime.cjs] 模型构建路径（R1/R2/R3）");
+  const runtimeBefore = fs.readFileSync(runtimePath, "utf-8");
+  const runtimeAfter = applyModelPatches("[runtime]", runtimeBefore);
+  if (runtimeAfter !== runtimeBefore) {
+    fs.writeFileSync(runtimePath, runtimeAfter, "utf-8");
+    console.log(`  运行时已写入: ${runtimePath}`);
+  } else {
+    console.log("  运行时无改动");
+  }
 }
 
 /* ================================================================== */

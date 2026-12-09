@@ -158,3 +158,56 @@ node --check <main.cjs>     # 两处均通过
 
 - API 地址仍**不可编辑**（商业版设计：所有非 OAuth 供应商都只读）。因为默认值已修正，不影响使用；若日后要换兼容端点，需再补一段"把只读 span 换成 input"的渲染层改动。
 - 官方渠道关闭后，Proma Cloud 的额度/模型不再出现在选择器；这是预期行为。
+
+---
+
+## 九、第三轮（2026-12-09 17:xx）：会话仍报"渠道已停用" → 找到 2 个更深的关卡
+
+用户反馈：配置里测试通过，但**会话里**仍显示「OpenCode Go 渠道已停用，请选择其他渠道」。
+
+### 9.1 关卡 14：`agent-runtime.cjs` 是独立打包，会话真正跑在这里
+
+`dist/agent-runtime.cjs`（utility 进程，607KB）是独立 esbuild 产物，**与 main.cjs 各有一份 `buildModel`**：
+
+- `main.cjs`：只管渠道管理、key 解密、测试（`testChannelDirect`/`fetchModels`）
+- `agent-runtime.cjs`：**Agent 会话真正在这里构建模型** → 停用 throw 在这里
+
+第一轮只改了 main.cjs → "测试通、会话不通"。
+**补丁 R1/R2/R3 必须同时打到 agent-runtime.cjs。**
+
+验证：`grep 'OpenCode Go 渠道已停用' dist/*.cjs` → 只有 agent-runtime.cjs 命中（main.cjs 打完后 0 处）。
+
+### 9.2 关卡 15：API Key 前导空格 → 401「requires an API key」
+
+诊断法（可复用）：
+1. 在 `agent-runtime.cjs` 的 `buildModel` 开头插一行 appendFileSync，把 `input.apiKey.length / slice(0,6)` 写文件
+2. 跑一次会话 → 读到 `keyLen=52, keyHead=" oc_sk"` → **前导空格**
+3. 在 `runtime` 里插桩或直接 `decryptApiKey()` 对比：`trim()` 后 51 位
+
+为什么"测试通过、会话 401"：
+| 路径 | HTTP 客户端 | 行为 |
+|---|---|---|
+| 配置页「测试连接」 | Node `http` | 会自行 trim 头值 → `Bearer oc_sk_...` 正常 |
+| Agent 会话（pi SDK） | `fetch`/undici | **不 trim** → `Bearer  oc_sk_...`（双空格）→ 服务端把 token 解析为空 → 401 |
+
+**补丁 R11**：`decryptKey` 两处返回都 `.trim()`（密文分支 + 明文分支），从源头去掉首尾空白。
+
+### 9.3 途中踩的坑（别重复）
+
+- 用本地代理抓 App 真实请求时，代理用 Node https 转发会自动 trim 头值 → 401 变成 400 `MissingSessionID`，误导判断。**抓包结果要看原始头**。
+- pi-ai 的 `getOpenCodeSessionHeaders` 只在 `isOpenCode(target)`（provider 为 opencode/opencode-go 或 baseUrl host === opencode.ai）且传了 `sessionId` 时才加 `x-opencode-session`。改成本地代理地址会**丢掉这个头**，所以别用改 baseUrl 的方式抓包。
+- 前导空格用 `Bearer  key` 时，Node 与 undici 行为不同 —— 同一 key 两个通道结果相反，是本轮最大的认知陷阱。
+
+### 9.4 端到端验证（pro，真实 OpenCode Go）
+
+| 项 | 结果 |
+|---|---|
+| `decryptApiKey` 长度 | 52 → **51**（trim 生效） |
+| 建会话 + 发消息（`muse-ember-1.1-free`） | ✅ 返回真实回复「ok」 |
+| 渠道配置 | baseUrl `https://opencode.ai/zen/go/v1`、key 112 字符密文、enabled |
+
+**至此 OpenCode Go 在 pro 上完全可用。**
+
+### 9.5 补丁总数
+
+R1/R2/R3（main + runtime 各 3 处）+ R4/R6/R7/R8（main）+ R11a/R11b（main）+ R5/R9/R10（renderer）+ S1/S3（main）+ S2a/S2b（renderer）= **19 处**
