@@ -13,6 +13,10 @@
 #   （会话里看不到 mcp__tree__* / mcp__session__* / mcp__remote-session__*）。
 #   修复：解包后若 app/node_modules/zod 缺失，从 assets/vendor/zod（4.4.3，取自 0.15.7 官方包）补入。
 # 补丁 Q (v0.20): Pi 运行时 collaboration 注入条件对齐 Claude（修复 delegationDepth 伪可用陷阱）
+# v0.21 (2026-12-09): 新增补丁 R（恢复 OpenCode Go 渠道）+ 补丁 S（Proma 官方渠道可关闭）
+#   0.23.62 商业版主动移除了 opencode-go-openai：加载时 purge 直接删存量渠道、buildModel 硬抛停用、
+#   isCommercialChannelAllowed 拉黑、normalizePiApi/candidatePiProviders 无该分支、renderer 供应商下拉也删了。
+#   补丁 R 逐处还原；补丁 S 解除官方渠道 enabled 硬编码 true。
 # v0.16.6 单目录多实例: 同一份 D:\Proma-dev\ 代码，不同 BAT 文件 → 不同实例
 # 两变量体系:
 #   PROMA_INSTANCE_NAME     — 实例身份标识（remote-session 发现、AppUserModelId、托盘图标）
@@ -170,7 +174,17 @@ echo "  补丁 L: 独立 profile 标识（PROMA_INDEPENDENT_PROFILE=1 → .proma
 sed -i 's/function getConfigDirName() {/function getConfigDirName() {if(process.env.PROMA_INDEPENDENT_PROFILE==="1"\&\&process.env.PROMA_INSTANCE_NAME)return ".proma-"+process.env.PROMA_INSTANCE_NAME;/' "$TMPDIR/main-patched.cjs"
 grep -q 'PROMA_INDEPENDENT_PROFILE' "$TMPDIR/main-patched.cjs" && echo "    (补丁 L 已打)" || echo "    (补丁 L 未匹配!!!)"
 
-echo "  补丁处理完成（v0.18 保留 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q 共 8 个；A/C/D/F/G/H 已废弃）"
+# 补丁 R (v0.21, 2026-12-09)：恢复 OpenCode Go 渠道（商业版主动移除）
+#   五处：normalizePiApi 协议分支（缺了会误判 anthropic-messages）、candidatePiProviders 模型目录、
+#   buildModel 硬抛「渠道已停用」、isCommercialChannelAllowed 黑名单（加载时 purge 会直接删存量渠道）、
+#   renderer 的 nfn 供应商下拉列表（否则 UI 里选不到）。
+# 补丁 S (v0.21)：Proma 官方渠道可关闭 —— updateChannel 原硬编码 enabled:true，UI 开关点了会被改回。
+#   设 PROMA_SKIP_S_OFFICIAL=1 可跳过此补丁。
+echo "  补丁 R/S: 恢复 OpenCode Go + 官方渠道可关闭..."
+node "$SCRIPT_DIR/assets/patch-opencode-and-official.cjs" "$TMPDIR/main-patched.cjs" "$TMPDIR/app/dist/renderer/assets" \
+  && echo "    (补丁 R/S 已打)" || echo "    (补丁 R/S 未完全匹配，见上方明细!!!)"
+
+echo "  补丁处理完成（v0.21 保留 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q/补丁R/补丁S；A/C/D/F/G/H 已废弃）"
 
 # 补丁 3: 托盘图标颜色化（v0.17 重新实现 — 用户要实例颜色对应；上游 iconTemplate.png 是 macOS Template 单色，Windows 渲染黑）
 #   按 PROMA_INSTANCE_NAME 映射 proma-logos 彩色 png（dev=白/pro=绿/release=蓝），Electron Tray 自动缩放
