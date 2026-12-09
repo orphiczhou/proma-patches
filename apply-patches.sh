@@ -199,7 +199,16 @@ echo "  补丁 T: 修复子会话在侧栏完全不显示..."
 node "$SCRIPT_DIR/assets/patch-delegated-child-visibility.cjs" "$TMPDIR/app/dist/renderer/assets" \
   && echo "    (补丁 T 已打)" || echo "    (补丁 T 未完全匹配，见上方明细!!!)"
 
-echo "  补丁处理完成（v0.21 保留 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q/补丁R/补丁S；A/C/D/F/G/H 已废弃）"
+# 补丁 U (v0.23, 2026-12-09)：delegate_agent/delegate_agents 支持跨渠道委派
+#   原实现双重锁在父会话渠道：assertEnabledModelForChannel 校验 + createAgentSession 创建。
+#   加 channelId 参数后，子会话可用任意已启用渠道的模型；record.channelId 决定 API Key 来源。
+#   同时 list_available_agent_models 返回 availableChannels（全渠道清单），父渠道不可用时不抛错。
+#   设 PROMA_SKIP_U=1 可跳过。
+echo "  补丁 U: 跨渠道委派..."
+node "$SCRIPT_DIR/assets/patch-cross-channel-delegation.cjs" "$TMPDIR/main-patched.cjs" \
+  && echo "    (补丁 U 已打)" || echo "    (补丁 U 未完全匹配，见上方明细!!!)"
+
+echo "  补丁处理完成（v0.21 保留 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q/补丁R/补丁S/补丁T/补丁U；A/C/D/F/G/H 已废弃）"
 
 # 补丁 3: 托盘图标颜色化（v0.17 重新实现 — 用户要实例颜色对应；上游 iconTemplate.png 是 macOS Template 单色，Windows 渲染黑）
 #   按 PROMA_INSTANCE_NAME 映射 proma-logos 彩色 png（dev=白/pro=绿/release=蓝），Electron Tray 自动缩放
