@@ -1,7 +1,7 @@
 # 补丁清单（权威）
 
 > 基线：Proma 商业版 **0.25.6**（2026-12-15 升级；0.23.62 的补丁 R/S/T 已做成双版本锚点兼容）。最后核验：2026-12-15。
-> 执行入口：`apply-patches.sh`（当前 v0.24）。本文档与脚本实际行为逐条对齐。
+> 执行入口：`apply-patches.sh`（当前 v0.25）。本文档与脚本实际行为逐条对齐。
 
 ---
 
@@ -9,7 +9,7 @@
 
 | 状态 | 数量 | 补丁 |
 |---|---|---|
-| **生效** | 13 | B / P / Q / E / I / J / K / L / R / S / T / **V** / 3 |
+| **生效** | 14 | B / P / Q / E / I / J / K / L / R / S / T / **V** / **W** / 3 |
 | **废弃** | 7 | A / C / D / F / G / H / **U** |
 
 分三组：
@@ -18,7 +18,7 @@
 |---|---|---|
 | 运行内核 | **B** / **P** / **Q** | API 桥接、pi 工具注入、collaboration 注入条件 |
 | 实例隔离 | **E** / **I** / **J** / **K** / **L** / **3** | userData、AUMID、profile、图标（托盘 + 窗口按实例选色）、更新检查 |
-| 渠道与协作 | **R** / **S** / **T** / **V** | OpenCode Go 恢复、官方渠道可关、子会话显示、**BOT 渠道解绑** |
+| 渠道与协作 | **R** / **S** / **T** / **V** / **W** | OpenCode Go 恢复、官方渠道可关、子会话显示、**BOT 渠道解绑**、**BOT 会话指挥** |
 
 > 补丁 U（跨渠道委派）在 0.25.6 **退役**：上游已原生实现 `delegate_agent` 的 `channelId/channelName/modelId`。见第五节。
 
@@ -195,6 +195,8 @@ record.channelId → launchDelegation → runAgentHeadless → orchestrator.send
 | W1–W3 | `BotWindow-*.js` | `js()` speed 可选 / `vr()` 无 speed 不显示速度 / `So()` 唯一渠道是用户渠道时自动选其第一个模型（上游会误判成 codex 路由） |
 | **W4–W7** | `BotWindow-*.js` | **真机实测补漏**：上游把选项写死成 codex 路由（`r({provider:"openai-codex",…speed})`）、选中态写死 `openai-codex`、分组标题写死「ChatGPT (Codex) ·」、底部说明写死「Codex 使用 ChatGPT 订阅」→ 改为按渠道的 `provider` 分流。不改这 4 处，点 OpenCode 的模型会报「ChatGPT 订阅登录已失效」 |
 
+> 编号说明：本节表格里的 W1–W7 是**补丁 V 的渲染层子项**（BotWindow 的 7 处），与下面的「补丁 W」无关；补丁 W 的两处记作 W-a / W-b。
+
 ### 不动的东西
 
 - **Bot 窗口的登录门禁**（`请先登录 Proma，再打开 Bot`）：Bot 身份、会话目录 `~/.proma<bots>/users/<hash>/…`、`assertActive2` 账号复核全绑登录账号，去掉会连锁失效。**Bot 仍需登录 Proma Cloud**，只是不再消耗其套餐/积分。
@@ -218,6 +220,41 @@ record.channelId → launchDelegation → runAgentHeadless → orchestrator.send
 
 - 上游文案「使用 ChatGPT (Codex) 渠道…」在无 codex 渠道的账号下，Bot 设置损坏提示里仍可能出现（不影响功能）。
 - 例行任务/汇报走用户渠道时**同样跳过**套餐门禁（V9 的设计取舍：这些路由就是用户自己的 key）。
+
+---
+
+## 四之三、补丁 W — Bot 会话指挥（2 处 main.cjs + patches.cjs 钩子）
+
+**背景**：Bot 的 pi 会话用的是精简工具集（`openHostedPiSession` 里 `customTools = [...deps.customTools, ...guarded]`），补丁 P 注入的三组工具走的是普通 Agent 会话的路径，进不了 Bot。用户让 Bot「用 remote session 指挥其他会话」时，它只能照实回答「工具清单里没有」。
+
+脚本：`assets/patch-bot-session-tools.cjs`（main.cjs 2 处）；工具本体与限速在 `proma-dev-patches.cjs` 的 `__proma_getPiSessionTools__` / `__proma_botSessionGuidance__`；冒烟 `assets/smoke-bot-session-tools.cjs`（42 项）。
+
+| # | 位置 | 改法 |
+|---|---|---|
+| W-a | `openHostedPiSession` | **仅主对话**（`purpose === "main"`）：`customTools` 追加 Bot 专用的 session / remote-session 工具，**并把工具名加进 `tools` 白名单**（pi SDK 的 `allowedToolNames` 是白名单匹配器，不进白名单的 customTool 不激活——真机踩出：注入成功但 Bot 看不到） |
+| W-b | `systemPromptOverride` | 主对话的系统提示词追加 `<proma-session-commanding>`：先查再派、id 从返回里取、只发给用户点名的会话、建会话与发消息有限额、不能 fork/归档、ok:false 如实转述 |
+
+**设计取舍（改 Bot 能力前必读）**：
+
+- **只渲染 session + remote-session 两组（白名单 18 个工具）**，不含 tree（Bot 不在任务树里）。恒无用或恒被拒的 6 个不渲染：`fork_session`、`archive_session`、`get_my_session_id` 及 remote 对应项。用白名单而非黑名单：上游新增工具不会自动进 Bot。
+- **调用方按「外部 / 远程」语义**（钩子不传 `sessionId` → `assertOwnership` 走 R6）：`send_message` 放行并审计，fork / archive 拒绝。Bot 能联网、提示注入面大，不给它 fork / 归档任意会话的权力。
+- **仅主对话注入**：后台任务 / 例行会话（`organizer` / `supervisor`）的 `agentId` 是任务 ID——既不该握有指挥权，也会让按 Bot 维度的限速每换一个任务就换一把新钥匙；`subagent` 同理不注入。注意「主对话」指 `purpose === "main"`，**其中包括**飞书 / 钉钉等 IM 桥接进来的消息、定时提醒、任务报告回合——它们都走 main。指引里要求 Bot「由提醒、例行汇报或 IM 消息触发的回合，不要主动使用这些工具，除非用户在那条消息里明确要求」。
+- **两套滚动窗口限额**（按 Bot 维度 `bot:<ownerId>:<agentId>`，进程内存、重启归零；本实例与跨实例共用，防「远程指向本机自己」绕过；被拒不记账）：
+
+  | 动作 | 1 分钟 | 10 分钟 | 24 小时 | 覆盖工具 |
+  |---|---|---|---|---|
+  | 建会话 | 8 | 20 | 50 | `create_session` / `remote_create_session` |
+  | 发消息 | 20 | 60 | 200 | `send_message` / `remote_send_message` |
+
+  上游 `checkCreateSessionBudget` 对无 caller 不生效（首行 `if (!sourceSid) return null`）。发消息才是真正的成本口——每条都会触发对方会话完整跑一轮。
+- **落盘审计**：每次建会话 / 发消息追加一行到 `<profile>/bot-session-tools.jsonl`（`ts / bot / tool / session_id / instance / title / message_chars / ok / error`，不记消息正文；best-effort 不阻断）。上游 `logOwnership` 只打标准输出、不落盘，而 Bot 发出的消息在对方会话里显示为普通用户消息——没有这份记录就无从追溯。
+- 开关：`PROMA_BOT_SESSION_TOOLS=0` → 工具与指引都不生效（对已打开的会话需重开）。部署门控：目标版本 ≥ 0.25 调用，**失败即终止**（与补丁 V 同口径）。
+
+**⚠️ 使用时请清楚这一点**：0.25.6 的会话权限检查对工具调用是无条件放行的，所以**任何会话收到 Bot 的消息都会直接执行**，不存在「高权限 / 低权限会话」的区分。这是用户要的能力本身（「指挥这些会话」），补丁 W 没有扩大单条消息的权限，但新增了一条信任边界：**吃网页内容的 LLM → 本机任意会话**。Bot 的系统提示里写了「只给用户点名的会话发消息、对方会话收到消息就会直接执行」。要收回这个能力：设 `PROMA_BOT_SESSION_TOOLS=0` 后重启实例。
+
+**实测（2026-12-15，pro / 0.25.6）**：主对话注入 18 个工具；`list_channels` → `list_workspaces` → `create_session`（OpenCode / 指定标题 / 默认工作区）→ `send_message(wait=true)` → 30 秒拿到对方回复；续发正常；`remote_list_sessions(instance=pro)` 经远程通道返回 6 个会话；`bot-session-tools.jsonl` 逐条落盘。实例侧核对：被指挥的会话确为 OpenCode Go / deepseek-v4.1-flash，消息内容一致。
+
+**一个容易误判的现象**：修复前已经跟 Bot 聊过「没有这个工具」的旧对话，模型会沿用旧结论、连试都不试（实测一个 Bot 连续两轮坚称工具未挂载，而同进程里全新 Bot 一次跑通）。验证或日常使用时，遇到 Bot 说「没有工具」，先开一个新对话再判断。
 
 ---
 
@@ -245,6 +282,11 @@ node assets/patch-opencode-and-official.cjs <main.cjs> [renderer-assets-dir] [ag
 # 补丁 T（4 处，仅渲染层）
 node assets/patch-delegated-child-visibility.cjs <renderer-assets-dir>
 #   PROMA_SKIP_T=1  跳过
+
+# 补丁 W（2 处 main.cjs；工具本体在 proma-dev-patches.cjs；锚点针对 0.25.6）
+node assets/patch-bot-session-tools.cjs <main.cjs>
+#   运行时冒烟：node assets/smoke-bot-session-tools.cjs <proma-dev-patches.cjs> [<main.cjs>]（42 项）
+#   运行时开关：PROMA_BOT_SESSION_TOOLS=0 → Bot 回到上游工具集
 
 # 补丁 V（23 处：main.cjs 16 + renderer BotWindow 7；锚点针对 0.25.6）
 node assets/patch-bot-channel-unlock.cjs <main.cjs> <renderer-assets-dir>
@@ -275,3 +317,4 @@ node assets/patch-cross-channel-delegation.cjs <main.cjs>
 9. **`node --check` 不够，必须跑行为冒烟**：本次冒烟抓出两个语法合法但行为错误的 bug——①注入的 `const own` 与 esbuild 顶层 `function own` 撞名（ReferenceError）；②用 `lastIndexOf("\n}")` 找函数尾，实际截到了 `flatMap` 回调的闭合，导致函数提前闭合、用户渠道逻辑变成函数外悬空语句。静态检查和语法检查都测不出。
 10. **静态验证之后必须真机验证**：补丁 V 的 W4–W7 是真机点选 OpenCode 模型时才暴露的（渲染层把选项写死成 codex 路由，静态看主进程一切正常）。
 11. **独立审计后再修一轮**：审计在 54 项断言全绿的基础上仍找出 1 个 major——`BOT_IPC.create` 只给 codex 路由传 `initialize`，「新建 Bot 时选用户渠道」被静默丢弃。同一个功能有多条入口路径（选中已有 Bot / 新建 Bot / 例行任务 / 汇报）时，逐条入口走查，别只验主路径。
+12. **给受限会话加工具，要同时进 `customTools` 和 `tools` 白名单**：pi SDK 的 `tools` 是白名单匹配器。只进 customTools 时日志显示「注入成功」，但模型看不到——静态检查与钩子冒烟都测不出，只有真机对话才暴露。

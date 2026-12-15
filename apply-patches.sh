@@ -1,5 +1,6 @@
 #!/bin/bash
-# Proma 会话管理补丁 — 一键安装脚本 (v0.24)
+# Proma 会话管理补丁 — 一键安装脚本 (v0.25)
+# v0.25 (2026-12-15): 补丁 W —— Bot 会话指挥（session / remote-session 工具注入 Bot 的 pi 会话 + 建会话限速 + 提示词指引）
 # v0.24 (2026-12-15): 适配商业版 0.25.6 升级 —— 补丁 R/S/T 三个脚本的 6 个改名锚点改成「新旧双版本候选」
 #   （S1 id→id2、R10 moe→Aoe、S2a cs→is、T1 Ute→sne、T2 LC→DC、T4 SWe→tQe），对 0.23.62 仍幂等可用；
 #   补丁 U 退役（目标版本 ≥ 0.25 时不再调用：上游 0.25.6 原生支持 delegate_agent 的 channelId/modelId，
@@ -42,7 +43,7 @@ TMPDIR="/tmp/proma-patch-$$"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 echo "============================================"
-echo " Proma 会话管理补丁 — 一键安装 (v0.24)"
+echo " Proma 会话管理补丁 — 一键安装 (v0.25)"
 echo " 源: $PROMA_SRC"
 echo " 目标: $PROMA_DEV"
 echo "============================================"
@@ -258,6 +259,31 @@ else
   echo "  补丁 V: 跳过（目标版本 $APP_VERSION < 0.25，补丁 V 锚点针对 0.25.x 的 Bot 窗口）"
 fi
 
+# 补丁 W (v0.25, 2026-12-15)：Bot 会话指挥 —— Bot 的主对话 pi 会话注入 session / remote-session 工具
+#   Bot 用精简工具集（openHostedPiSession 里 customTools = [...deps.customTools, ...guarded]），
+#   补丁 P 注入的三组工具进不了它。工具本体在 proma-dev-patches.cjs（__proma_getPiSessionTools__），
+#   本脚本只改 main.cjs 两处：customTools 组装处 + 系统提示词追加用法指引。
+#   调用方按外部语义：可列会话/读消息/建会话/发消息，不能 fork/归档会话；建会话与发消息各有滚动窗口限额，
+#   每次建会话/发消息追加一行到 <profile>/bot-session-tools.jsonl。仅 purpose=main 的会话注入。
+#   开关 PROMA_BOT_SESSION_TOOLS=0。锚点针对 0.25.6；失败即终止（与补丁 V 同口径）。
+PATCH_W_STATUS="跳过（版本 < 0.25）"
+if version_ge "$APP_VERSION" 0.25; then
+  echo "  补丁 W: Bot 会话指挥（session / remote-session 工具注入 Bot）..."
+  if node "$SCRIPT_DIR/assets/patch-bot-session-tools.cjs" "$TMPDIR/main-patched.cjs"; then
+    echo "    (补丁 W 已打)"
+    PATCH_W_STATUS="已打"
+  else
+    echo "    !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+    echo "    !!! 补丁 W 未完全打上（exit 1，见上方明细）：Bot 可能仍无法指挥会话，或只带了工具没有用法指引 !!!"
+    echo "    !!! —— 终止部署。实例目录是未打完补丁的原版，勿在此状态启动。                          !!!"
+    echo "    !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+    PATCH_W_STATUS="失败"
+    exit 1
+  fi
+else
+  echo "  补丁 W: 跳过（目标版本 $APP_VERSION < 0.25）"
+fi
+
 # 补丁 T (v0.22, 2026-12-09)：修复子会话在侧栏完全不显示
 #   商业版把「是否子会话」硬绑 sourceDelegationId（Ute/LC/KLt），但库里大量会话
 #   只有 parentSessionId、没有 sourceDelegationId（实测 pro 553 个 / release 198 个），
@@ -284,7 +310,7 @@ else
     && echo "    (补丁 U 已打)" || echo "    (补丁 U 未完全匹配，见上方明细!!!)"
 fi
 
-echo "  补丁处理完成（v0.24 保留 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q/补丁R/补丁S/补丁T；补丁 V $PATCH_V_STATUS；补丁 U 在 ≥0.25 退役、<0.25 仍打；A/C/D/F/G/H 已废弃）"
+echo "  补丁处理完成（v0.25 保留 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q/补丁R/补丁S/补丁T；补丁 V $PATCH_V_STATUS；补丁 W $PATCH_W_STATUS；补丁 U 在 ≥0.25 退役、<0.25 仍打；A/C/D/F/G/H 已废弃）"
 
 # 补丁 3: 托盘图标颜色化（v0.17 重新实现 — 用户要实例颜色对应；上游 iconTemplate.png 是 macOS Template 单色，Windows 渲染黑）
 #   按 PROMA_INSTANCE_NAME 映射 proma-logos 彩色 png（dev=白/pro=绿/release=蓝），Electron Tray 自动缩放
@@ -457,7 +483,7 @@ if [ "$PATCH_V_STATUS" = "失败" ]; then
   echo " !!! 补丁 V（BOT 渠道解绑）失败，Bot 仍只能用官方渠道 —— 回看上方明细 !!!"
 fi
 echo "============================================"
-echo " 安装完成！(v0.24, 保留 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q + 补丁 R/S/T/V, 废弃 A/C/D/F/G/H（上游 v0.23.62 移除 claude 运行时，pi 全覆盖）；补丁 U 在 ≥0.25 退役)"
+echo " 安装完成！(v0.25, 保留 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q + 补丁 R/S/T/V/W, 废弃 A/C/D/F/G/H（上游 v0.23.62 移除 claude 运行时，pi 全覆盖）；补丁 U 在 ≥0.25 退役)"
 echo ""
 echo " 启动方式（单目录多实例，每个实例独立 exe + 颜色图标）:"
 echo "   Dev:     双击 start-dev.bat     → Proma-white.exe  (白)"
