@@ -263,8 +263,8 @@ fi
 #   Bot 用精简工具集（openHostedPiSession 里 customTools = [...deps.customTools, ...guarded]），
 #   补丁 P 注入的三组工具进不了它。工具本体在 proma-dev-patches.cjs（__proma_getPiSessionTools__），
 #   本脚本只改 main.cjs 两处：customTools 组装处 + 系统提示词追加用法指引。
-#   调用方按外部语义：可列会话/读消息/建会话/发消息，不能 fork/归档会话；建会话与发消息各有滚动窗口限额，
-#   每次建会话/发消息追加一行到 <profile>/bot-session-tools.jsonl。仅 purpose=main 的会话注入。
+#   调用方按外部语义：可列会话/读消息/建会话/发消息/归档（W2）；不能 fork 会话；建会话、发消息、归档各有滚动窗口限额，
+#   每次建会话/发消息/归档追加一行到 <profile>/bot-session-tools.jsonl。仅 purpose=main 的会话注入。
 #   开关 PROMA_BOT_SESSION_TOOLS=0。锚点针对 0.25.6；失败即终止（与补丁 V 同口径）。
 PATCH_W_STATUS="跳过（版本 < 0.25）"
 if version_ge "$APP_VERSION" 0.25; then

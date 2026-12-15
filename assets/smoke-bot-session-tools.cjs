@@ -1,6 +1,7 @@
 // 补丁 W 行为冒烟：node smoke-bot-session-tools.cjs <proma-dev-patches.cjs> [补丁后的 main.cjs]
 // 从 proma-dev-patches.cjs 抽出「补丁 W」整段，用桩渲染器实际执行钩子，验证：
-//   白名单只放行 18 个工具（不含 tree、不含 fork/archive/get_my_session_id、上游新增工具不自动进 Bot）、
+//   白名单只放行 20 个工具（不含 tree、不含 fork/get_my_session_id、含 W2 的 archive/remote_archive、上游新增工具不自动进 Bot）、
+//   W2 归档限额（10/分钟、30/10分钟、100/24小时，与建会话/发消息独立）与归档审计（archived 方向）、
 //   assertActive 先于每次调用且抛错即中止、只读工具透传、
 //   建会话限额（8/分钟、20/10分钟、50/24小时）与发消息限额（20/分钟、60/10分钟、200/24小时）互相独立、
 //   本实例与跨实例共用同一预算、预算按 Bot 隔离、被拒不记账、
@@ -55,9 +56,10 @@ const auditLines = () => (fs.existsSync(auditFile) ? fs.readFileSync(auditFile, 
   try {
     let tools = M.hook({}, { assertActive: () => { calls.push(["__assert"]); }, budgetKey: "bot:o1:b1" });
     const names = tools.map((x) => x.name);
-    t("白名单：共 18 个工具", tools.length === 18, names);
+    t("白名单：共 20 个工具（W2 加入两个 archive）", tools.length === 20, names);
     t("不含 tree 组", !names.some((n) => n.startsWith("mcp__tree__")));
-    t("不含 fork/archive/get_my_session_id 及 remote 对应项", !names.some((n) => /fork_session|archive_session|get_my_session_id/.test(n)));
+    t("不含 fork 与 get_my_session_id 及 remote 对应项（W2 只放开 archive）", !names.some((n) => /fork_session|get_my_session_id/.test(n)));
+    t("含 archive_session / remote_archive_session（W2）", names.includes("mcp__session__archive_session") && names.includes("mcp__remote-session__remote_archive_session"));
     t("上游新增工具不自动进 Bot（白名单）", !names.includes("mcp__session__brand_new_upstream_tool"));
     t("保留 create/send/list（本实例与跨实例）", ["mcp__session__create_session", "mcp__session__send_message", "mcp__session__list_sessions", "mcp__session__discover_instances", "mcp__remote-session__remote_create_session", "mcp__remote-session__remote_send_message", "mcp__remote-session__remote_discover_instances"].every((n) => names.includes(n)));
     const by = (n) => tools.find((x) => x.name === n);
@@ -106,6 +108,27 @@ const auditLines = () => (fs.existsSync(auditFile) ? fs.readFileSync(auditFile, 
     t("remote_send_message 与 send_message 共用预算（也被拒）", d4.ok === false);
     const aud2 = auditLines();
     t("发消息审计：新增 20 条 send_message 记录，含 session_id 与 message_chars、不含正文", aud2.length === 28 && aud2.slice(8).every((x) => x.tool === "send_message" && typeof x.message_chars === "number" && x.session_id && !("message" in x)), aud2.slice(8, 10));
+
+    // ---- W2 归档限额：10 / 分钟，与建会话/发消息独立 ----
+    {
+      const TA = M.hook({}, { budgetKey: "bot:o1:b1arch" });
+      const runA = (n, p) => TA.find((x) => x.name === n).execute("i", p || {}, undefined);
+      const n0 = auditLines().length;
+      let archOk = 0;
+      for (let i = 0; i < 10; i++) { if ((await runA("mcp__session__archive_session", { session_id: "s" + i })).details.ok !== false) archOk++; }
+      t("归档：第 1 分钟内前 10 次放行", archOk === 10, archOk);
+      const da = (await runA("mcp__session__archive_session", { session_id: "sx" })).details;
+      t("归档：第 11 次被拒 E_BOT_SESSION_BUDGET，文案点名「归档操作」", da.ok === false && da.error.code === "E_BOT_SESSION_BUDGET" && /归档操作已达限额/.test(da.error.msg), da);
+      const da2 = (await runA("mcp__remote-session__remote_archive_session", { instance: "pro", session_id: "s", archived: false })).details;
+      t("remote_archive_session 与 archive_session 共用预算（也被拒）", da2.ok === false);
+      const aa = auditLines().slice(n0);
+      t("归档审计：10 条成功记录，archived 默认 true，被拒不记", aa.length === 10 && aa.every((x) => x.tool === "archive_session" && x.ok === true) && aa[0].archived === true, aa.slice(0, 1));
+      const TZ = M.hook({}, { budgetKey: "bot:o1:b1arch2" });
+      const nz = auditLines().length;
+      await TZ.find((x) => x.name === "mcp__session__archive_session").execute("i", { session_id: "s1", archived: false }, undefined);
+      const az = auditLines().slice(nz);
+      t("取消归档：审计记 archived=false", az.length === 1 && az[0].archived === false && az[0].session_id === "s1", az[0]);
+    }
 
     // ---- 预算按 Bot 隔离 ----
     const toolsB = M.hook({}, { budgetKey: "bot:o1:b2" });
@@ -171,6 +194,26 @@ const auditLines = () => (fs.existsSync(auditFile) ? fs.readFileSync(auditFile, 
       t("发消息 三波共 60 条放行（10 分钟档上限）", sTotal === 60, { sTotal });
       const dS = (await T.find((x) => x.name === "mcp__session__send_message").execute("i", { session_id: "s", message: "m" }, undefined)).details;
       t("发消息 第 61 条（10 分钟内）被拒", dS.ok === false && /10 分钟最多 60 条/.test(dS.error.msg), dS);
+
+      // ---- W2 归档三档窗口（假时钟）：10 / 60 秒，30 / 10 分钟，100 / 24 小时 ----
+      tick += 24 * 3600000;
+      const TA = M.hook({}, { budgetKey: "bot:o1:b4" });   // 新 Bot key，干净
+      const A = async (p) => (await TA.find((x) => x.name === "mcp__session__archive_session").execute("i", p || {}, undefined)).details;
+      const aburst = async (n) => { let k = 0; for (let i = 0; i < n; i++) { if ((await A({ session_id: "s" + i })).ok !== false) k++; } return k; };
+      t("归档 突发 1：10 次放行（1 分钟档）", (await aburst(10)) === 10);
+      const a1 = await A({ session_id: "sx" });
+      t("归档 1 分钟档：第 11 次被拒，文案点名「归档操作」「1 分钟最多 10 次」", a1.ok === false && a1.error.code === "E_BOT_SESSION_BUDGET" && /Bot 归档操作已达限额（每 1 分钟最多 10 次）/.test(a1.error.msg), a1.error);
+      tick += 61000; t("归档 突发 2：+61 秒 再 10 次放行（累计 20）", (await aburst(10)) === 10);
+      tick += 61000; t("归档 突发 3：+61 秒 再 10 次放行（累计 30，撞 10 分钟档）", (await aburst(10)) === 10);
+      tick += 61000; const a10 = await A({ session_id: "sy" });
+      t("归档 10 分钟档：第 31 次被拒并点名 10 分钟最多 30 次", a10.ok === false && /10 分钟最多 30 次/.test(a10.error.msg), a10.error);
+      let atot = 30;
+      for (let w = 0; w < 7; w++) { tick += 11 * 60000; atot += (await aburst(10)); }
+      t("归档 24 小时档：每 11 分钟一波 ×7，累计到 100 全放行", atot === 100, { atot });
+      tick += 11 * 60000; const a24 = await A({ session_id: "sz" });
+      t("归档 24 小时档：第 101 次被拒并点名 24 小时最多 100 次", a24.ok === false && /24 小时最多 100 次/.test(a24.error.msg), a24.error);
+      tick += 24 * 3600000 + 1000;
+      t("归档 24 小时后额度恢复", (await A({ session_id: "s1" })).ok !== false);
     } finally { Date.now = realNow; }
 
     // ---- 开关 ----
@@ -179,8 +222,9 @@ const auditLines = () => (fs.existsSync(auditFile) ? fs.readFileSync(auditFile, 
     t("开关 =0 时指引为空串", M.guidance() === "");
     delete process.env.PROMA_BOT_SESSION_TOOLS;
     const gz = M.guidance();
-    t("指引含工具前缀、边界与「对方会话收到消息就会直接执行」的提醒", gz.includes("<proma-session-commanding>") && gz.includes("mcp__session__*") && gz.includes("mcp__remote-session__*") && gz.includes("不能 fork 或归档") && gz.includes("收到消息就会直接执行") && gz.includes("只给用户点名的会话") && gz.includes("IM 消息触发的回合，不要主动使用这些工具"), gz.slice(0, 100));
-    t("有日志记录注入数量", logs.some((l) => /bot session tools injected: 18/.test(l)), logs);
+    t("指引含工具前缀、边界与「对方会话收到消息就会直接执行」的提醒", gz.includes("<proma-session-commanding>") && gz.includes("mcp__session__*") && gz.includes("mcp__remote-session__*") && gz.includes("收到消息就会直接执行") && gz.includes("只给用户点名的会话") && gz.includes("IM 消息触发的回合，不要主动使用这些工具"), gz.slice(0, 100));
+    t("指引 W2：说明可用 archive_session（archived:false 可恢复），只禁 fork", gz.includes("你可以用 archive_session 归档会话") && gz.includes("archived:false 可恢复") && gz.includes("不能 fork 会话") && !gz.includes("不能 fork 或归档"), gz.slice(0, 200));
+    t("有日志记录注入数量", logs.some((l) => /bot session tools injected: 20/.test(l)), logs);
   } finally {
     delete process.env.PROMA_BOT_SESSION_TOOLS;
     try { fs.rmSync(tmpHome, { recursive: true, force: true }); } catch (_) {}

@@ -227,27 +227,28 @@ record.channelId → launchDelegation → runAgentHeadless → orchestrator.send
 
 **背景**：Bot 的 pi 会话用的是精简工具集（`openHostedPiSession` 里 `customTools = [...deps.customTools, ...guarded]`），补丁 P 注入的三组工具走的是普通 Agent 会话的路径，进不了 Bot。用户让 Bot「用 remote session 指挥其他会话」时，它只能照实回答「工具清单里没有」。
 
-脚本：`assets/patch-bot-session-tools.cjs`（main.cjs 2 处）；工具本体与限速在 `proma-dev-patches.cjs` 的 `__proma_getPiSessionTools__` / `__proma_botSessionGuidance__`；冒烟 `assets/smoke-bot-session-tools.cjs`（42 项）。
+脚本：`assets/patch-bot-session-tools.cjs`（main.cjs 2 处）；工具本体与限速在 `proma-dev-patches.cjs` 的 `__proma_getPiSessionTools__` / `__proma_botSessionGuidance__`；冒烟 `assets/smoke-bot-session-tools.cjs`（57 项）与 `assets/smoke-bot-archive-ownership.cjs`（31 项，补丁 W2）。
 
 | # | 位置 | 改法 |
 |---|---|---|
 | W-a | `openHostedPiSession` | **仅主对话**（`purpose === "main"`）：`customTools` 追加 Bot 专用的 session / remote-session 工具，**并把工具名加进 `tools` 白名单**（pi SDK 的 `allowedToolNames` 是白名单匹配器，不进白名单的 customTool 不激活——真机踩出：注入成功但 Bot 看不到） |
-| W-b | `systemPromptOverride` | 主对话的系统提示词追加 `<proma-session-commanding>`：先查再派、id 从返回里取、只发给用户点名的会话、建会话与发消息有限额、不能 fork/归档、ok:false 如实转述 |
+| W-b | `systemPromptOverride` | 主对话的系统提示词追加 `<proma-session-commanding>`：先查再派、id 从返回里取、只发给用户点名的会话、建会话/发消息/归档有限额、不能 fork（W2 起可 archive）、ok:false 如实转述 |
 
 **设计取舍（改 Bot 能力前必读）**：
 
-- **只渲染 session + remote-session 两组（白名单 18 个工具）**，不含 tree（Bot 不在任务树里）。恒无用或恒被拒的 6 个不渲染：`fork_session`、`archive_session`、`get_my_session_id` 及 remote 对应项。用白名单而非黑名单：上游新增工具不会自动进 Bot。
-- **调用方按「外部 / 远程」语义**（钩子不传 `sessionId` → `assertOwnership` 走 R6）：`send_message` 放行并审计，fork / archive 拒绝。Bot 能联网、提示注入面大，不给它 fork / 归档任意会话的权力。
+- **只渲染 session + remote-session 两组（白名单 20 个工具，W2 加入两个 archive）**，不含 tree（Bot 不在任务树里）。不交给 Bot 的 4 个：`fork_session`、`remote_fork_session`（复制他人全部上下文）、`get_my_session_id`、`remote_get_my_session_id`（Bot 外部语义下恒 null）。用白名单而非黑名单：上游新增工具不会自动进 Bot。
+- **调用方按「外部 / 远程」语义**（钩子不传 `sessionId` → `assertOwnership` 走 R6）：`send_message` 放行并审计，fork 拒绝。**W2（2026-12-16）起 Bot 的 archive 放行**（`callerKind='bot'` → `W2-bot-archive`；见「四之四、补丁 W2」）。Bot 能联网、提示注入面大，仍不给它 fork 任意会话的权力。
 - **仅主对话注入**：后台任务 / 例行会话（`organizer` / `supervisor`）的 `agentId` 是任务 ID——既不该握有指挥权，也会让按 Bot 维度的限速每换一个任务就换一把新钥匙；`subagent` 同理不注入。注意「主对话」指 `purpose === "main"`，**其中包括**飞书 / 钉钉等 IM 桥接进来的消息、定时提醒、任务报告回合——它们都走 main。指引里要求 Bot「由提醒、例行汇报或 IM 消息触发的回合，不要主动使用这些工具，除非用户在那条消息里明确要求」。
-- **两套滚动窗口限额**（按 Bot 维度 `bot:<ownerId>:<agentId>`，进程内存、重启归零；本实例与跨实例共用，防「远程指向本机自己」绕过；被拒不记账）：
+- **三套滚动窗口限额**（按 Bot 维度 `bot:<ownerId>:<agentId>`，进程内存、重启归零；本实例与跨实例共用，防「远程指向本机自己」绕过；被拒不记账；第三套「归档」为 W2 新增）：
 
   | 动作 | 1 分钟 | 10 分钟 | 24 小时 | 覆盖工具 |
   |---|---|---|---|---|
   | 建会话 | 8 | 20 | 50 | `create_session` / `remote_create_session` |
   | 发消息 | 20 | 60 | 200 | `send_message` / `remote_send_message` |
+  | 归档 | 10 | 30 | 100 | `archive_session` / `remote_archive_session` |
 
   上游 `checkCreateSessionBudget` 对无 caller 不生效（首行 `if (!sourceSid) return null`）。发消息才是真正的成本口——每条都会触发对方会话完整跑一轮。
-- **落盘审计**：每次建会话 / 发消息追加一行到 `<profile>/bot-session-tools.jsonl`（`ts / bot / tool / session_id / instance / title / message_chars / ok / error`，不记消息正文；best-effort 不阻断）。上游 `logOwnership` 只打标准输出、不落盘，而 Bot 发出的消息在对方会话里显示为普通用户消息——没有这份记录就无从追溯。
+- **落盘审计**：每次建会话 / 发消息 / 归档（W2）追加一行到 `<profile>/bot-session-tools.jsonl`（`ts / bot / tool / session_id / instance / title / message_chars / archived / ok / error`，不记消息正文；best-effort 不阻断）。上游 `logOwnership` 只打标准输出、不落盘，而 Bot 发出的消息在对方会话里显示为普通用户消息——没有这份记录就无从追溯。
 - 开关：`PROMA_BOT_SESSION_TOOLS=0` → 工具与指引都不生效（对已打开的会话需重开）。部署门控：目标版本 ≥ 0.25 调用，**失败即终止**（与补丁 V 同口径）。
 
 **⚠️ 使用时请清楚这一点**：0.25.6 的会话权限检查对工具调用是无条件放行的，所以**任何会话收到 Bot 的消息都会直接执行**，不存在「高权限 / 低权限会话」的区分。这是用户要的能力本身（「指挥这些会话」），补丁 W 没有扩大单条消息的权限，但新增了一条信任边界：**吃网页内容的 LLM → 本机任意会话**。Bot 的系统提示里写了「只给用户点名的会话发消息、对方会话收到消息就会直接执行」。要收回这个能力：设 `PROMA_BOT_SESSION_TOOLS=0` 后重启实例。
@@ -255,6 +256,30 @@ record.channelId → launchDelegation → runAgentHeadless → orchestrator.send
 **实测（2026-12-15，pro / 0.25.6）**：主对话注入 18 个工具；`list_channels` → `list_workspaces` → `create_session`（OpenCode / 指定标题 / 默认工作区）→ `send_message(wait=true)` → 30 秒拿到对方回复；续发正常；`remote_list_sessions(instance=pro)` 经远程通道返回 6 个会话；`bot-session-tools.jsonl` 逐条落盘。实例侧核对：被指挥的会话确为 OpenCode Go / deepseek-v4.1-flash，消息内容一致。
 
 **一个容易误判的现象**：修复前已经跟 Bot 聊过「没有这个工具」的旧对话，模型会沿用旧结论、连试都不试（实测一个 Bot 连续两轮坚称工具未挂载，而同进程里全新 Bot 一次跑通）。验证或日常使用时，遇到 Bot 说「没有工具」，先开一个新对话再判断。
+
+---
+
+## 四之四、补丁 W2 — Bot 可归档会话（2026-12-16，仅 proma-dev-patches.cjs）
+
+**背景**：用户裁决「Bot 要能自主建立和归档会话（不能分叉或归档）」。补丁 W 原先按外部语义把 archive 与 fork 一并拒掉。W2 放开 **archive**，**fork 仍拒**（fork 复制他人全部上下文）。归档只是 `updateAgentSessionMeta(session_id, { archived })`：不删会话、不删内容，`archived:false` 即恢复——可逆。
+
+| # | 位置 | 改法 |
+|---|---|---|
+| W2-a | `assertOwnership(sourceSid, targetSid, action, callerKind)` | 新增可选第 4 参 `callerKind`；**只在 `!sourceSid`（外部）分支**：`action === 'archive' && callerKind === 'bot'` → `allow:true, rule:'W2-bot-archive', audit:true`。R1–R7、fork、send 全不动 |
+| W2-b | `createToolHandlers(sourceSessionId, callerKind)` | archive handler 的 `_archKind = callerKind \|\| (!sourceSessionId && args._callerKind === 'bot' ? 'bot' : undefined)`；**`_callerKind` 只在无源会话（bridge）采信** |
+| W2-c | `buildSessionTable(ctx)` | `createToolHandlers(ctx.sessionId, ctx.callerKind)`（既有调用方 `ctx.callerKind` 缺省 → 行为不变） |
+| W2-d | `buildRemoteSessionTable(callerKind)` → `createRemoteToolHandlers(callerKind)` | `remote_archive_session` 在 `callerKind === 'bot'` 时转发 `{...args, _callerKind:'bot'}` 给目标实例 bridge |
+| W2-e | Bot 钩子 `__proma_getPiSessionTools__` | `buildSessionTable({ callerKind: 'bot' })`、`buildRemoteSessionTable('bot')`；白名单 18 → 20（加 `archive_session`、`remote_archive_session`）；`BOT_SESSION_BUDGET_KIND` 加 archive |
+| W2-f | 限额 / 审计 / 指引 | 新增 `BOT_SESSION_ARCHIVE_WINDOWS`（10/分钟、30/10 分钟、100/24 小时，与建会话/发消息独立）；审计行加 `archived`；指引改为「可以用 archive_session 归档会话（archived:false 可恢复，不删除内容和消息记录；自己建的会话用完可自行归档，归档用户已有的会话前先说明要归档哪些），不能 fork 会话」 |
+
+**边界（如实声明）**：
+
+- HTTP bridge 本就只绑 127.0.0.1、无鉴权（本机任何进程可 POST），且已对本机开放 `send_message`（危害高于归档）。`_callerKind:'bot'` 是**断言不是凭据**——只在这条既有的本机信任面上给 archive 加放行；兜底靠归档独立限额 + 落盘审计。
+- 有 `sourceSessionId` 的普通 Agent 传 `_callerKind` 无效（`!sourceSessionId` 门控）；`callerKind` 也不参与 R1–R7。
+- 不加「运行中会话保护」：上游 archive 就是置标记，不查运行态，本补丁不扩行为面。
+- 跨实例归档要求**目标实例也装了 W2**（旧实例的 bridge 会把 `_callerKind` 当未知字段、仍按 R6 拒）。
+
+**实测（2026-12-16 00:49，pro / 0.25.6，新 Bot「归档测试」）**：`create_session`（OpenCode Go / deepseek-v4.1-flash / 标题「W2归档验证」，ok）→ `archive_session`（`archived:true`，ok）→ `remote_archive_session(instance=pro, archived:false)`（ok，跨 bridge 自转发）→ `agent-sessions.json` 该会话 `archived:false`；bridge 直连无 `_callerKind` 与伪造 `someone` 均 `R6-external-deny`。测试会话与测试 Bot 已删。
 
 ---
 

@@ -1,14 +1,15 @@
 # PR 档案索引
 
 > 每轮改动一个目录：`<YYYYMMDD>-<topic>/`，内含 `design.md`（根因+改动点+测试计划）与 `results.md`（实施+审计结果）。
-> 最后更新：2026-12-15。共 **41** 个档案。
+> 最后更新：2026-12-16。共 **42** 个档案。
 
 ---
 
-## 〇、2026-12-10 / 12-15（easy 机器观察器 + 商业版 0.25.6 升级）
+## 〇、2026-12-10 / 12-15 / 12-16（easy 机器观察器 + 商业版 0.25.6 升级 + 补丁 W2）
 
 | 目录 | 主题 | 关键结论 |
 |---|---|---|
+| [`20261216-bot-archive-sessions`](./20261216-bot-archive-sessions) | **补丁 W2** — Bot 可归档会话 | 用户裁决「Bot 要能自主建立和归档会话」：`assertOwnership` 的 R6 分支对 `callerKind='bot'` 放行 archive（`W2-bot-archive`，可逆元数据）；fork 仍拒；白名单 18→20；归档独立限额 10/30/100；`_callerKind` 随 bridge 请求体跨实例转发；实机三步（建→归档→remote 取消归档）跑通 |
 | [`20261215-bot-session-commander`](./20261215-bot-session-commander) | **补丁 W** — Bot 会话指挥 | Bot 的 pi 会话注入 session / remote-session 两组 18 个工具（须同时进 tools 白名单）；外部语义：不能 fork/归档；建会话限速 8/分钟、20/10 分钟、50/24 小时；实机建会话 + 发消息跑通 |
 | [`20261215-v0256-upgrade-bot-unlock`](./20261215-v0256-upgrade-bot-unlock) | **升级 0.25.6 + 补丁 V** — BOT 渠道解绑 | Bot 走独立模型路由（补丁 R 无效）；新增「用户渠道」路由 23 处，实测经 OpenCode 对话成功；补丁 U 退役（上游原生实现）；`apply-patches.sh` 不再覆盖独立 profile 的 channels.json；审计 pass-with-notes |
 | [`20261210-w27-windows-real-observer`](./20261210-w27-windows-real-observer) | **W27** — Windows 机器观察器（Proma-Easy） | requiresReal 的宿主观察器只有 Linux 版；新增 windows-observer 六观察点 + orchestrator 接线，协议层零改动；审计 pass-with-notes |

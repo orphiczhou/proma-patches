@@ -7,6 +7,30 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to [Sem
 
 ---
 
+## [补丁 W2] - 2026-12-16 — Bot 可归档会话
+
+> 仅 `proma-dev-patches.cjs`（不改 main.cjs）。档案：`pr/20261216-bot-archive-sessions/`。冒烟：`smoke-bot-session-tools.cjs` 57 项 + `smoke-bot-archive-ownership.cjs` 31 项。
+
+### 新增
+
+- **补丁 W2 — Bot 可归档会话**：用户裁决「Bot 要能自主建立和归档会话（不能分叉或归档）」。W 原先按外部/远程语义把 archive 与 fork 一并拒掉（`R6-external-deny`）。W2 只放开 **archive**：`assertOwnership(sourceSid, targetSid, action, callerKind)` 在 `!sourceSid` 分支对 `callerKind === 'bot'` 放行 archive（`W2-bot-archive`，审计）；**fork 仍拒**。
+- **跨实例**：`remote_archive_session` 在 Bot 上下文往 bridge 请求体转发 `_callerKind: 'bot'`；目标实例 `archive_session` 只在无源会话时采信该字段（有 `sourceSessionId` 的普通 Agent 传它无效）。
+- **归档限额**（第三套滚动窗口，按 Bot 维度，与建会话 / 发消息独立）：10 次/分钟、30 次/10 分钟、100 次/24 小时（本实例与跨实例共用）。
+- **审计**：`bot-session-tools.jsonl` 的归档行带 `archived` 字段（true 归档 / false 取消归档）。
+- **指引**：`<proma-session-commanding>` 更新为可 archive（archived:false 可恢复、不删内容；自己建的会话用完可自行归档，归档用户已有的会话前先说明要归档哪些），不能 fork。
+
+### 边界
+
+- 归档只是 `updateAgentSessionMeta(session_id, { archived })`：不删会话不删内容，`archived:false` 可恢复。
+- `_callerKind` 是断言不是凭据：bridge 只绑 127.0.0.1 且已对本机开放 `send_message`（危害高于归档）；兜底靠独立限额 + 落盘审计。
+- 跨实例归档要求目标实例也装了 W2（旧实例 bridge 会忽略 `_callerKind`，仍按 R6 拒）。
+
+### 实测（2026-12-16，pro / 0.25.6，新 Bot）
+
+`create_session`（OpenCode Go / deepseek-v4.1-flash / 标题「W2归档验证」）→ `archive_session`（archived:true）→ `remote_archive_session(instance=pro, archived:false)` 三步 ok；`agent-sessions.json` 最终 `archived:false`；bridge 直连无 `_callerKind` 或伪造非 bot 均 `R6-external-deny`。测试会话与测试 Bot 已删。
+
+---
+
 ## [补丁 W] - 2026-12-15 — Bot 会话指挥
 
 > `apply-patches.sh` v0.25。档案：`pr/20261215-bot-session-commander/`。独立审计 `pass-with-notes`（0 blocker），4 个 major 已全部处理。

@@ -12,7 +12,7 @@
  * 本补丁（2 处，仅 main.cjs；工具本体在 proma-dev-patches.cjs 的 __proma_getPiSessionTools__）：
  *   W-a  openHostedPiSession：customTools 追加 Bot 专用的 session / remote-session 工具，并把工具名加进
  *        tools 白名单（pi SDK 的 tools 是白名单匹配器，不进白名单的 customTool 不激活）
- *        （不含 tree；调用方按外部语义，不能 fork/归档会话；建会话有滚动窗口限额）。
+ *        （不含 tree；调用方按外部语义，W2 起可归档、不能 fork；建会话/发消息/归档有滚动窗口限额）。
  *        只在 purpose === "main"（用户对话）注入：后台任务 / 例行会话（organizer / supervisor）的
  *        agentId 是任务 ID，既不该握有指挥权，也会让按 Bot 维度的限速每换一个任务就换一把新钥匙。
  *   W-b  systemPromptOverride：系统提示词追加 <proma-session-commanding> 用法与边界说明。
