@@ -1,7 +1,7 @@
 # 补丁清单（权威）
 
-> 基线：Proma 商业版 **0.23.62**。最后核验：2026-12-09。
-> 执行入口：`apply-patches.sh`（当前 v0.23）。本文档与脚本实际行为逐条对齐。
+> 基线：Proma 商业版 **0.25.6**（2026-12-15 升级；0.23.62 的补丁 R/S/T 已做成双版本锚点兼容）。最后核验：2026-12-15。
+> 执行入口：`apply-patches.sh`（当前 v0.24）。本文档与脚本实际行为逐条对齐。
 
 ---
 
@@ -9,16 +9,18 @@
 
 | 状态 | 数量 | 补丁 |
 |---|---|---|
-| **生效** | 13 | B / P / Q / E / I / J / K / L / R / S / T / U / 3 |
-| **废弃** | 6 | A / C / D / F / G / H |
+| **生效** | 13 | B / P / Q / E / I / J / K / L / R / S / T / **V** / 3 |
+| **废弃** | 7 | A / C / D / F / G / H / **U** |
 
 分三组：
 
 | 组 | 补丁 | 作用 |
 |---|---|---|
 | 运行内核 | **B** / **P** / **Q** | API 桥接、pi 工具注入、collaboration 注入条件 |
-| 实例隔离 | **E** / **I** / **J** / **K** / **L** / **3** | userData、AUMID、profile、托盘图标、更新检查 |
-| 渠道与协作 | **R** / **S** / **T** / **U** | OpenCode Go 恢复、官方渠道可关、子会话显示、跨渠道委派 |
+| 实例隔离 | **E** / **I** / **J** / **K** / **L** / **3** | userData、AUMID、profile、图标（托盘 + 窗口按实例选色）、更新检查 |
+| 渠道与协作 | **R** / **S** / **T** / **V** | OpenCode Go 恢复、官方渠道可关、子会话显示、**BOT 渠道解绑** |
+
+> 补丁 U（跨渠道委派）在 0.25.6 **退役**：上游已原生实现 `delegate_agent` 的 `channelId/channelName/modelId`。见第五节。
 
 ---
 
@@ -62,9 +64,12 @@
 
 ---
 
-## 四、渠道与协作补丁（2026-12-08/09 新增）
+## 四、渠道与协作补丁（2026-12-08/09 新增，12-15 适配 0.25.6）
 
 这一组解决三个用户可见问题。全部为**独立脚本**、幂等、锚点唯一才动手。
+
+> **0.25.6 锚点适配（v0.24）**：40 个锚点中 26 个原样存活；6 个因压缩变量改名（S1 `id→id2`、R10 `moe→Aoe`、S2a `cs→is`、T1 `Ute→sne`、T2 `LC→DC`、T4 `SWe→tQe`/`In→Bn`）改为**双版本候选**；补丁 U 的 7 个因上游原生实现而退役。
+> **新增的上游行为**：0.25.6 的 `REMOVED_VOLCENGINE_PLAN_PROVIDERS` 会在加载时直接删除 doubao / ark-coding-plan 存量渠道（上游行为，与补丁无关）。
 
 ### 补丁 R — 恢复 OpenCode Go 渠道（19 处中的 16 处）
 
@@ -150,6 +155,70 @@ record.channelId → launchDelegation → runAgentHeadless → orchestrator.send
 
 **用法**：`delegate_agent({ task, channelId, modelId })`；不传 `channelId` 则继承父渠道（原行为不变）。
 
+> **0.25.6 起退役**（v0.24，2026-12-15）：上游原生实现了同样的能力——`delegate_agent` / `delegate_agents` 已带可选 `channelId`、`channelName`、`modelId`（`resolveDelegationRoute`），`list_available_agent_models` 接受 `query.channelId/channelName`。补丁 U 的 7 个锚点在新版全部消失，`apply-patches.sh` 按目标版本判断：**≥ 0.25 跳过，< 0.25 仍打**（脚本文件保留）。差异：原生跨渠道**必须同时传 `modelId`**（补丁 U 是自动取该渠道第一个启用模型）。
+
+---
+
+## 四之二、补丁 V — BOT 渠道解绑（23 处：main.cjs 16 + 渲染层 7）
+
+**背景（0.25.6 新功能）**：Proma Bot 不走普通 Agent 的模型链路（`channels.json → createAgentSession → buildModel`），而是用独立的「模型路由」`BotModelRoute`：
+
+```
+{provider:"proma"}                                  官方（登录 systemKey → api.proma.cool）
+{provider:"openai-codex",channelId,modelId,speed}  ChatGPT 订阅（仅特定登录账号可用）
+```
+
+`canConfigureBotModels()` 对普通用户恒 false → 路由被改写成官方 → 套餐/积分门禁（「使用 Bot 需要 Standard 或以上套餐」）。
+**所以补丁 R（渠道层）对 Bot 完全无效**——R 只让 OpenCode 渠道存在于 channels.json，Bot 从不读它。
+
+脚本：`assets/patch-bot-channel-unlock.cjs`（锚点表 `bot-channel-anchors-0256.json` 由 `gen-bot-anchors.cjs` 从原版逐字节抽取；冒烟 `smoke-bot-channel-unlock.cjs`）。
+
+### 方案：新增第三种路由形态「用户渠道」
+
+`{ provider:<渠道provider>, channelId, modelId }`（无 speed/accountKey）。
+判定：`__promaIsBotChannelRoute(route)`；会话构建 `__promaBuildBotChannelModel` **复用 channel-manager 的 `buildModel` + `decryptApiKey`**（与普通 Agent 会话同源，OpenCode 协议头天然支持）。
+
+| # | 位置 | 改法 |
+|---|---|---|
+| V0 | `bot-model-route.ts` 前 | 注入 `__promaIsBotChannelRoute` / `__promaIsBotBypassRoute` / `__promaBuildBotChannelModel` |
+| V1 | `canConfigureBotModels` | 首行 `if (PROMA_BOT_CHANNEL_UNLOCK !== "0") return getAuthState().isAuthenticated`（一处放开 6 处引用） |
+| V2 | `botModels` host | `allowed: () => canConfigureBotModels()`；`channels` 追加用户渠道（带 `__promaUserChannel`） |
+| V3 | `parseBotModelRoute` | 放行 `{provider,channelId,modelId}`（覆盖 readSelection/bind/task-store） |
+| V4 | `botModelChannels` | 下拉列表包含用户渠道的启用模型 |
+| V5 | `validate3` | 用户渠道路由：交叉校验「路由 provider == 渠道 provider」后返回，跳过 codex 账号校验 |
+| V6 | `openHostedPiSession` | 三分支：codex / **用户渠道** / 官方 |
+| V7 | `safeFetch` origin | 用户渠道取该渠道 baseUrl 的 origin；无 baseUrl 保持原值（fail-closed，不放宽校验） |
+| V9a–e | 积分门禁 ×5 | `runBotChat` / `authorizeReport` / `routines.execute` / `taskAction` / `quota.blocked`：用户渠道与 codex 同样跳过 |
+| V10 | `sameBotModelRoute` | 用户渠道按 channelId+modelId 比较 |
+| **V11** | `BOT_IPC.create` | 新建 Bot 时用户渠道路由也传 `initialize`（否则 `store.create` 不写 selection.json，新 Bot 回落官方）——审计 M-A |
+| V12 | `select` 的「同模型」判定 | 用户渠道按 channelId+modelId 比（否则同渠道内切模型不更新「上一模型」）；codex / 官方分支原文不动 |
+| W1–W3 | `BotWindow-*.js` | `js()` speed 可选 / `vr()` 无 speed 不显示速度 / `So()` 唯一渠道是用户渠道时自动选其第一个模型（上游会误判成 codex 路由） |
+| **W4–W7** | `BotWindow-*.js` | **真机实测补漏**：上游把选项写死成 codex 路由（`r({provider:"openai-codex",…speed})`）、选中态写死 `openai-codex`、分组标题写死「ChatGPT (Codex) ·」、底部说明写死「Codex 使用 ChatGPT 订阅」→ 改为按渠道的 `provider` 分流。不改这 4 处，点 OpenCode 的模型会报「ChatGPT 订阅登录已失效」 |
+
+### 不动的东西
+
+- **Bot 窗口的登录门禁**（`请先登录 Proma，再打开 Bot`）：Bot 身份、会话目录 `~/.proma<bots>/users/<hash>/…`、`assertActive2` 账号复核全绑登录账号，去掉会连锁失效。**Bot 仍需登录 Proma Cloud**，只是不再消耗其套餐/积分。
+- 官方路由（`provider:"proma"`）任何行为（切回「Proma 官方」照常工作，套餐提示照常显示）。
+- `agent-runtime.cjs`（Bot 代码全在 main.cjs，runtime 零门禁）。
+
+### 开关与回退
+
+- 运行时：`PROMA_BOT_CHANNEL_UNLOCK=0` → V1 回到上游行为（Bot 只能用官方）。
+- 部署：`apply-patches.sh` 里补丁 V **失败即终止**（`exit 1`）——它是本次升级的主要目的，不允许「没打上却报安装完成」。此时实例目录是步骤 1 重建出的未打补丁原版，勿在此状态启动。
+- 门控：仅目标版本 ≥ 0.25 调用（0.23.62 也有 `BotWindow-*.js`，不能靠文件存在判断）。
+
+### 实测（2026-12-15，pro 实例 0.25.6）
+
+- Bot 模型下拉列出 OpenCode Go（8 个模型）+ ZLM / DeepSeek / MiMo
+- 选中 `deepseek-v4.1-flash` → 发「只回复两个字：收到」→ **5 秒内回复「收到」**，无套餐/积分拦截
+- 落盘证据：`selection.json` = `{provider:"opencode-go-openai",channelId:567d11c9…,modelId:"deepseek-v4.1-flash"}`；会话 jsonl 的 `provider: proma-opencode-go-openai-bot-567d11c9…`、`api: openai-completions`
+- 回归：切回「Proma 官方」正常；OpenCode ↔ 官方来回切换正常
+
+### 已知边界
+
+- 上游文案「使用 ChatGPT (Codex) 渠道…」在无 codex 渠道的账号下，Bot 设置损坏提示里仍可能出现（不影响功能）。
+- 例行任务/汇报走用户渠道时**同样跳过**套餐门禁（V9 的设计取舍：这些路由就是用户自己的 key）。
+
 ---
 
 ## 五、废弃补丁（勿复活）
@@ -177,7 +246,14 @@ node assets/patch-opencode-and-official.cjs <main.cjs> [renderer-assets-dir] [ag
 node assets/patch-delegated-child-visibility.cjs <renderer-assets-dir>
 #   PROMA_SKIP_T=1  跳过
 
-# 补丁 U（7 处，仅 main.cjs）
+# 补丁 V（23 处：main.cjs 16 + renderer BotWindow 7；锚点针对 0.25.6）
+node assets/patch-bot-channel-unlock.cjs <main.cjs> <renderer-assets-dir>
+#   锚点表：assets/bot-channel-anchors-0256.json（gen-bot-anchors.cjs 生成）
+#   运行时冒烟：node assets/smoke-bot-channel-unlock.cjs <main.cjs> [<BotWindow-*.js>]
+#              main 38 项 + 渲染层 16 项（So/pn/js/vr 实际执行 + W4–W7 落点）
+#   运行时开关：PROMA_BOT_CHANNEL_UNLOCK=0 → Bot 只能用官方
+
+# 补丁 U（7 处，仅 main.cjs）—— 0.25.6 起退役，仅 < 0.25 调用
 node assets/patch-cross-channel-delegation.cjs <main.cjs>
 #   PROMA_SKIP_U=1  跳过
 ```
@@ -194,3 +270,8 @@ node assets/patch-cross-channel-delegation.cjs <main.cjs>
 4. **改完必须 `node --check`**；渲染层 bundle 可拷成 `.mjs` 后 `node --check`。
 5. **同函数内定位**：锚点短且可能在别处重名时（如 `case "qwen-token-plan": case "custom":`），先唯一定位函数签名再在函数体内替换。
 6. **升级上游后必须重跑**：锚点对不上会明确报「出现 0 次」，不会静默失效。
+7. **上游改名用「双版本候选」**（v0.24）：压缩变量名每版都会变（`Ute→sne`、`moe→Aoe`、`cs→is`…）。锚点先试旧版串，0 次再试新版串，全部拿不到唯一才失败——脚本对两个版本都幂等，回滚到旧版备份时仍可用。
+8. **锚点从原文件逐字节抽取，不手写**：多行/缩进/`\u` 转义靠人写必错（本次踩了 4 次）。用 `gen-bot-anchors.cjs` 这类生成器从原版 main.cjs 抽，并断言 `count === 1`。
+9. **`node --check` 不够，必须跑行为冒烟**：本次冒烟抓出两个语法合法但行为错误的 bug——①注入的 `const own` 与 esbuild 顶层 `function own` 撞名（ReferenceError）；②用 `lastIndexOf("\n}")` 找函数尾，实际截到了 `flatMap` 回调的闭合，导致函数提前闭合、用户渠道逻辑变成函数外悬空语句。静态检查和语法检查都测不出。
+10. **静态验证之后必须真机验证**：补丁 V 的 W4–W7 是真机点选 OpenCode 模型时才暴露的（渲染层把选项写死成 codex 路由，静态看主进程一切正常）。
+11. **独立审计后再修一轮**：审计在 54 项断言全绿的基础上仍找出 1 个 major——`BOT_IPC.create` 只给 codex 路由传 `initialize`，「新建 Bot 时选用户渠道」被静默丢弃。同一个功能有多条入口路径（选中已有 Bot / 新建 Bot / 例行任务 / 汇报）时，逐条入口走查，别只验主路径。

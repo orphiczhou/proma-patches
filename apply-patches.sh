@@ -1,5 +1,9 @@
 #!/bin/bash
-# Proma 会话管理补丁 — 一键安装脚本 (v0.23)
+# Proma 会话管理补丁 — 一键安装脚本 (v0.24)
+# v0.24 (2026-12-15): 适配商业版 0.25.6 升级 —— 补丁 R/S/T 三个脚本的 6 个改名锚点改成「新旧双版本候选」
+#   （S1 id→id2、R10 moe→Aoe、S2a cs→is、T1 Ute→sne、T2 LC→DC、T4 SWe→tQe），对 0.23.62 仍幂等可用；
+#   补丁 U 退役（目标版本 ≥ 0.25 时不再调用：上游 0.25.6 原生支持 delegate_agent 的 channelId/modelId，
+#   原生跨渠道必须传 modelId；< 0.25 仍打，脚本文件保留）；新增补丁 V（BOT 渠道解绑，仅 ≥ 0.25 调用）。
 # v0.23 (2026-12-09): 补丁 U —— delegate_agent 跨渠道委派（channelId 参数 + availableChannels）
 # v0.22 (2026-12-09): 补丁 T —— 修复子会话在侧栏完全不显示（放宽 sourceDelegationId 硬绑定）
 # v0.21 续 (2026-12-09): 补丁 R 补全 R6/R7/R8/R9/R10/R11（拉模型/测试/默认地址/Key 去空白）
@@ -38,7 +42,7 @@ TMPDIR="/tmp/proma-patch-$$"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 echo "============================================"
-echo " Proma 会话管理补丁 — 一键安装 (v0.17)"
+echo " Proma 会话管理补丁 — 一键安装 (v0.24)"
 echo " 源: $PROMA_SRC"
 echo " 目标: $PROMA_DEV"
 echo "============================================"
@@ -82,22 +86,52 @@ if [ ! -d "$PROMA_DEV/resources/app/node_modules/zod" ]; then
   fi
 fi
 
-# 同步非加密配置到独立 profile（dev/pro；release 公用正式版 ~/.proma 不需同步）
+# 独立 profile 初始化（dev/pro；release 公用正式版 ~/.proma 不需同步）
 # 注：cloud-auth.json 含 safeStorage 加密 token，跨实例(userData)无法解密，不同步——dev/pro 需各自登录配置 API Key
+#
+# ⚠ v0.24 修复（2026-12-15 数据事故）：此处原先无条件 cp 覆盖 ~/.proma-{dev,pro}/channels.json。
+#   channels.json 里每个渠道的 apiKey 是用**各实例 userData 的 safeStorage 密钥**加密的密文，
+#   用原版 profile 的文件覆盖后：① 原版没有的渠道（如 OpenCode Go）被直接抹掉；
+#   ② 原版带来的密文在本实例下解不开。实测 0.25.6 重建时把 pro 的 OpenCode Go 渠道覆盖丢失
+#   （靠启动前备份恢复）。user-profile.json 同理不该在已有 profile 上覆盖。
+#   规则改为：**仅当目标 profile 尚无该文件时**才从 ~/.proma 初始化一次；已存在则一律不动。
 for _p in dev pro; do
   mkdir -p "$HOME/.proma-$_p"
-  cp "$HOME/.proma/channels.json" "$HOME/.proma-$_p/" 2>/dev/null || true
-  cp "$HOME/.proma/user-profile.json" "$HOME/.proma-$_p/" 2>/dev/null || true
+  for _f in channels.json user-profile.json; do
+    if [ -e "$HOME/.proma-$_p/$_f" ]; then
+      echo "  ~/.proma-$_p/$_f 已存在，保留不覆盖"
+    elif [ -f "$HOME/.proma/$_f" ]; then
+      cp "$HOME/.proma/$_f" "$HOME/.proma-$_p/" && echo "  ~/.proma-$_p/$_f 不存在，已从 ~/.proma 初始化"
+    fi
+  done
 done
-echo "  已同步 channels/user-profile 到 ~/.proma-dev + ~/.proma-pro（cloud-auth/API Key 各实例单独登录）"
+[ -n "$(ls "$HOME/.proma-dev/channels.json" "$HOME/.proma-pro/channels.json" 2>/dev/null)" ] \
+  && echo "  注意：首次在独立 profile 运行时，从 ~/.proma 拷来的渠道密文无法解密，需在各实例重新填 API Key"
 
 # ---- 步骤 2: 提取 main.cjs ----
 echo ""
 echo "[2/6] 提取 main.cjs..."
 mkdir -p "$TMPDIR"
+# v0.24：任何退出路径（含补丁失败 exit 1）都清理临时目录；原先只在正常结尾 rm，出错会残留。
+trap 'rm -rf -f "$TMPDIR" 2>/dev/null' EXIT
 npx asar extract "$PROMA_SRC/resources/app.asar" "$TMPDIR/app"
 cp "$TMPDIR/app/dist/main.cjs" "$TMPDIR/main-patched.cjs"
 echo "  已提取到 $TMPDIR/main-patched.cjs"
+
+# 目标 app 版本（asar 内 package.json）—— v0.24：补丁 U 退役 / 补丁 V 接入按它判断
+APP_VERSION=$(grep -o '"version": "[0-9.]*"' "$TMPDIR/app/package.json" 2>/dev/null | head -1 | grep -o '[0-9.]*' || echo "0")
+echo "  目标版本: $APP_VERSION"
+# version_ge A B → A ≥ B（取不到版本时按 "0" 处理：U 照打、V 跳过）
+version_ge() { [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -1)" = "$2" ]; }
+# 审计 M-C：版本取不到时原先按 "0" 处理 → 补丁 V 会被「跳过」而不是终止，绕过了「V 失败即终止」。
+#   版本未知 = 锚点是否匹配未知，一律终止（此时实例目录是步骤 1 重建出的未打补丁原版，勿启动）。
+if [ "$APP_VERSION" = "0" ]; then
+  echo "  !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+  echo "  !!! 无法从 app/package.json 确定目标版本，补丁门控（U 退役 / V 接入）无法判断 !!!"
+  echo "  !!! —— 终止部署。实例目录是未打补丁的原版，勿在此状态启动。              !!!"
+  echo "  !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+  exit 1
+fi
 
 # ---- 步骤 3: 打补丁 ----
 echo ""
@@ -192,6 +226,38 @@ echo "  补丁 R/S: 恢复 OpenCode Go + 官方渠道可关闭..."
 node "$SCRIPT_DIR/assets/patch-opencode-and-official.cjs" "$TMPDIR/main-patched.cjs" "$TMPDIR/app/dist/renderer/assets" "$TMPDIR/app/dist/agent-runtime.cjs" \
   && echo "    (补丁 R/S 已打)" || echo "    (补丁 R/S 未完全匹配，见上方明细!!!)"
 
+# 补丁 V (v0.24, 2026-12-15)：BOT 渠道解绑 —— Bot 可使用用户自己的渠道（OpenCode Go / custom 等）
+#   0.25.6 的 Bot 不走普通 Agent 的模型链路（channels.json → createAgentSession → buildModel），
+#   而是独立的 BotModelRoute（官方 / openai-codex 两种），canConfigureBotModels() 对普通用户恒 false，
+#   所以补丁 R 对 Bot 无效。本补丁新增「用户渠道」路由形态，会话构建复用 channel-manager 的 buildModel。
+#   只改 main.cjs（$TMPDIR/main-patched.cjs，与 R/S 同一份）+ renderer 的 BotWindow-*.js（$TMPDIR/app 内）。
+#   锚点针对 0.25.6，仅目标版本 ≥ 0.25 时调用（0.23.62 也有 BotWindow-*.js，但不能靠文件存在判断）。
+#   失败（exit 1）时终止部署、不静默；运行时可用 PROMA_BOT_CHANNEL_UNLOCK=0 回到上游行为。
+#   共 23 处：main.cjs 16（V0–V7 / V9×5 / V10–V12）+ 渲染层 BotWindow 7（W1–W7）。
+#   冒烟：node assets/smoke-bot-channel-unlock.cjs <main.cjs> [BotWindow-*.js]
+PATCH_V_STATUS="跳过（版本 < 0.25）"
+if version_ge "$APP_VERSION" 0.25; then
+  echo "  补丁 V: BOT 渠道解绑（Bot 可用用户自己的渠道，如 OpenCode Go）..."
+  if node "$SCRIPT_DIR/assets/patch-bot-channel-unlock.cjs" "$TMPDIR/main-patched.cjs" "$TMPDIR/app/dist/renderer/assets"; then
+    echo "    (补丁 V 已打)"
+    PATCH_V_STATUS="已打"
+  else
+    echo "    !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+    echo "    !!! 补丁 V 未完全打上（exit 1，见上方明细）：main.cjs / 渲染层可能只改了一半， !!!"
+    echo "    !!! Bot 可能仍只能用官方渠道，或点选自有渠道时报「订阅登录已失效」。           !!!"
+    echo "    !!! 补丁 V 是本次升级的主要目的，不允许「没打上却报安装完成」——终止部署。 !!!"
+    echo "    !!! 实例目录已被重建为未打补丁的原版（步骤 1 已完成），勿在此状态启动。   !!!"
+    echo "    !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+    PATCH_V_STATUS="失败"
+    # 指挥官裁决（2026-12-15）：V 失败即终止。BOT 解绑是升级的主要目的，静默降级 = 虚假完成。
+    # 此时实例目录状态：步骤 1 已把原版复制并解包（= 未打补丁的原版），后续补丁尚未部署。
+    # profile 独立于实例目录、不受影响；修复锚点后重跑即可（--rebuild 会再次重建）。
+    exit 1
+  fi
+else
+  echo "  补丁 V: 跳过（目标版本 $APP_VERSION < 0.25，补丁 V 锚点针对 0.25.x 的 Bot 窗口）"
+fi
+
 # 补丁 T (v0.22, 2026-12-09)：修复子会话在侧栏完全不显示
 #   商业版把「是否子会话」硬绑 sourceDelegationId（Ute/LC/KLt），但库里大量会话
 #   只有 parentSessionId、没有 sourceDelegationId（实测 pro 553 个 / release 198 个），
@@ -208,11 +274,17 @@ node "$SCRIPT_DIR/assets/patch-delegated-child-visibility.cjs" "$TMPDIR/app/dist
 #   加 channelId 参数后，子会话可用任意已启用渠道的模型；record.channelId 决定 API Key 来源。
 #   同时 list_available_agent_models 返回 availableChannels（全渠道清单），父渠道不可用时不抛错。
 #   设 PROMA_SKIP_U=1 可跳过。
-echo "  补丁 U: 跨渠道委派..."
-node "$SCRIPT_DIR/assets/patch-cross-channel-delegation.cjs" "$TMPDIR/main-patched.cjs" \
-  && echo "    (补丁 U 已打)" || echo "    (补丁 U 未完全匹配，见上方明细!!!)"
+# v0.24：目标版本 ≥ 0.25 时退役 —— 上游 0.25.6 原生实现跨渠道委派（delegate_agent 已带 channelId/channelName/modelId，
+#   resolveDelegationRoute），补丁 U 的 7 个锚点全部消失；脚本文件保留不删。< 0.25 仍调用。
+if version_ge "$APP_VERSION" 0.25; then
+  echo "  补丁 U: 跳过（v0.24 退役：上游 0.25.6 原生支持 delegate_agent 的 channelId/modelId）"
+else
+  echo "  补丁 U: 跨渠道委派..."
+  node "$SCRIPT_DIR/assets/patch-cross-channel-delegation.cjs" "$TMPDIR/main-patched.cjs" \
+    && echo "    (补丁 U 已打)" || echo "    (补丁 U 未完全匹配，见上方明细!!!)"
+fi
 
-echo "  补丁处理完成（v0.21 保留 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q/补丁R/补丁S/补丁T/补丁U；A/C/D/F/G/H 已废弃）"
+echo "  补丁处理完成（v0.24 保留 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q/补丁R/补丁S/补丁T；补丁 V $PATCH_V_STATUS；补丁 U 在 ≥0.25 退役、<0.25 仍打；A/C/D/F/G/H 已废弃）"
 
 # 补丁 3: 托盘图标颜色化（v0.17 重新实现 — 用户要实例颜色对应；上游 iconTemplate.png 是 macOS Template 单色，Windows 渲染黑）
 #   按 PROMA_INSTANCE_NAME 映射 proma-logos 彩色 png（dev=白/pro=绿/release=蓝），Electron Tray 自动缩放
@@ -312,6 +384,33 @@ else
   cp "$PROMA_DEV/Proma.exe" "$PROMA_DEV/Proma-blue.exe" 2>/dev/null
 fi
 
+# ---- 步骤 4.6: 窗口/任务栏图标按实例选色（v0.24 固化） ----
+# 背景：主窗口 BrowserWindow 的 icon 走 getIconPath2() → app/dist/resources/icon.ico。
+# 该目录不在 asar 里（上游打包后由 resourcesPath 提供），解包形态下不存在 → icon: undefined →
+# Windows 用 Electron 默认黑图标（任务栏黑）。重建会丢，所以固化在本脚本而不是手工补。
+# dev 与 pro 共用同一份 dist，所以不能放固定色：把三个 ico 都放进去，并让 getIconPath2()
+# 按 PROMA_INSTANCE_NAME 选色（与补丁 3 托盘图标同一映射）。非 win32 分支不动。
+if [ -f "$ICO_DIR/dev.ico" ] && [ -f "$ICO_DIR/pro.ico" ] && [ -f "$ICO_DIR/release.ico" ]; then
+  _ICON_DIR="$PROMA_DEV/resources/app/dist/resources"
+  mkdir -p "$_ICON_DIR"
+  cp "$ICO_DIR/dev.ico" "$_ICON_DIR/icon-dev.ico"
+  cp "$ICO_DIR/pro.ico" "$_ICON_DIR/icon-pro.ico"
+  cp "$ICO_DIR/release.ico" "$_ICON_DIR/icon-release.ico"
+  cp "$ICO_DIR/dev.ico" "$_ICON_DIR/icon.ico"   # 兜底（无 PROMA_INSTANCE_NAME 时）
+  node -e '
+    const fs = require("fs"); const p = process.argv[1]; let s = fs.readFileSync(p, "utf-8");
+    const from = "    return (0, import_path9.join)(resourcesDir, \"icon.ico\");";
+    const marker = "proma-patch:window-icon-by-instance";
+    if (s.includes(marker)) { console.log("    (窗口图标按实例选色：已打过)"); process.exit(0); }
+    if (s.split(from).length - 1 !== 1) { console.log("    !!! 窗口图标补丁锚点不唯一/缺失，未修改（任务栏可能黑）"); process.exit(0); }
+    s = s.replace(from, () => "    /* " + marker + " */\n    const __instIcon = process.env.PROMA_INSTANCE_NAME;\n    if (__instIcon === \"pro\" || __instIcon === \"release\") return (0, import_path9.join)(resourcesDir, \"icon-\" + __instIcon + \".ico\");\n" + from);
+    fs.writeFileSync(p, s, "utf-8"); console.log("    (窗口图标按实例选色：已打)");
+  ' "$PROMA_DEV/resources/app/dist/main.cjs"
+  node --check "$PROMA_DEV/resources/app/dist/main.cjs" && echo "    (main.cjs 语法 OK)" || echo "    !!! 窗口图标补丁后 main.cjs 语法错误!!"
+else
+  echo "  ⚠ 三色 ico 未就绪，跳过窗口图标补丁（dist/resources/icon.ico 不存在 → 任务栏默认黑图标）"
+fi
+
 # ---- 步骤 5: 创建启动脚本 ----
 echo ""
 echo "[5/6] 创建启动脚本..."
@@ -354,8 +453,11 @@ rm -rf "$TMPDIR"
 
 # ---- 完成 ----
 echo ""
+if [ "$PATCH_V_STATUS" = "失败" ]; then
+  echo " !!! 补丁 V（BOT 渠道解绑）失败，Bot 仍只能用官方渠道 —— 回看上方明细 !!!"
+fi
 echo "============================================"
-echo " 安装完成！(v0.19, 保留 8 补丁 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q + 插件, 废弃 A/C/D/F/G/H（上游 v0.23.62 移除 claude 运行时，pi 全覆盖）)"
+echo " 安装完成！(v0.24, 保留 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q + 补丁 R/S/T/V, 废弃 A/C/D/F/G/H（上游 v0.23.62 移除 claude 运行时，pi 全覆盖）；补丁 U 在 ≥0.25 退役)"
 echo ""
 echo " 启动方式（单目录多实例，每个实例独立 exe + 颜色图标）:"
 echo "   Dev:     双击 start-dev.bat     → Proma-white.exe  (白)"

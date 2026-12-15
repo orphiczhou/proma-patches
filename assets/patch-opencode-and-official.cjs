@@ -31,6 +31,15 @@
  *   - 幂等：每处带 marker，已打过则跳过；「删除型」补丁支持"锚点已消失即视为已应用"
  *   - 不删 DISALLOWED_COMMERCIAL_PROVIDERS 成员：删了仍会撞 baseUrl===默认值(空串) 那条判断
  *
+ * v0.24 (2026-12-15)：适配 0.25.6 —— 商业版重建后 minify 变量名变化，3 个锚点改成「双版本候选」：
+ *   S1  updateChannel 的渠道 id 形参：id → id2（input/existing/official 常量均未变，替换文本相同）
+ *   R10 渲染层默认地址表变量：moe → Aoe（同一张表，R9 仍打它；函数 ihn 的 useState 初值）
+ *   S2a 渲染层官方渠道常量：cs → is（const is="proma-official"）
+ *   规则：先试 0.23.62 旧串，0 次再试 0.25.6 新串；任一候选唯一命中即用该候选的替换文本；
+ *   所有候选都拿不到唯一（0 次或多次）才判失败。幂等 marker 也按候选各自匹配。
+ *   0.25.6 的 renderer/assets 下有 20+ 个 index-*.js 分包，脚本对每个 index-*.js 都尝试、命中即改
+ *   （渠道设置代码在主包 index-B5yXCvJP.js，但不按文件名硬编码）。
+ *
  * 用法：
  *   node patch-opencode-and-official.cjs <main.cjs> [renderer-assets-dir] [agent-runtime.cjs]
  *   省略第 4 参时自动探测 main.cjs 同目录下的 agent-runtime.cjs
@@ -115,6 +124,39 @@ function patchIdem(label, text, from, to, opts = {}) {
   console.log(`  ✓ ${label}`);
   applied += 1;
   return text.replace(from, to);
+}
+
+/**
+ * 双版本锚点的幂等替换（v0.24）：candidates = [{ tag, from, to, marker? }]
+ *   - 任一候选的 marker 已存在 → 视为已打过，跳过
+ *   - 按顺序找「锚点恰好出现 1 次」的候选（旧版在前、新版在后），用它的 to 替换
+ *   - 所有候选都拿不到唯一 → 失败（打印各候选的出现次数），不静默放过
+ *   - absentIsApplied：所有候选都是 0 次 → 视为「早期版本已删除」，跳过
+ */
+function patchIdemMulti(label, text, candidates, opts = {}) {
+  const markers = [...new Set(candidates.map((c) => c.marker ?? opts.marker).filter(Boolean))];
+  if (markers.some((mk) => text.includes(mk))) {
+    console.log(`  · ${label}：已打过，跳过`);
+    skipped += 1;
+    return text;
+  }
+  const counts = candidates.map((c) => text.split(c.from).length - 1);
+  const hit = counts.findIndex((n) => n === 1);
+  if (hit >= 0) {
+    const c = candidates[hit];
+    console.log(`  ✓ ${label}${c.tag ? `（锚点 ${c.tag}）` : ""}`);
+    applied += 1;
+    return text.replace(c.from, () => c.to);
+  }
+  if (opts.absentIsApplied && counts.every((n) => n === 0)) {
+    console.log(`  · ${label}：目标已不存在（早期版本已删除），跳过`);
+    skipped += 1;
+    return text;
+  }
+  const detail = candidates.map((c, i) => `${c.tag || "锚点"} ${counts[i]}`).join(" / ");
+  console.log(`  ✗ ${label}：锚点出现次数（期望 1）${detail}，未修改`);
+  failures += 1;
+  return text;
 }
 
 /* ================================================================== */
@@ -225,11 +267,22 @@ main = patchIdem(
 if (skipS) {
   console.log("  - S1 跳过（PROMA_SKIP_S_OFFICIAL=1）");
 } else {
-  main = patchIdem(
+  // v0.24：0.23.62 的 updateChannel 用 id，0.25.6 改名为 id2；替换文本两版相同
+  main = patchIdemMulti(
     "S1 官方渠道可关闭（移除 enabled 硬编码 true）",
     main,
-    '    // 官方渠道始终可用：即使旧客户端或异常调用请求关闭，也保持启用。\n    enabled: id === PROMA_OFFICIAL_CHANNEL_ID ? true : input.enabled ?? existing.enabled,',
-    '    // [补丁 S] 官方渠道可关闭：与其它渠道一致，尊重前端传入的 enabled。\n    enabled: input.enabled ?? existing.enabled,',
+    [
+      {
+        tag: "0.23.62",
+        from: '    // 官方渠道始终可用：即使旧客户端或异常调用请求关闭，也保持启用。\n    enabled: id === PROMA_OFFICIAL_CHANNEL_ID ? true : input.enabled ?? existing.enabled,',
+        to: '    // [补丁 S] 官方渠道可关闭：与其它渠道一致，尊重前端传入的 enabled。\n    enabled: input.enabled ?? existing.enabled,',
+      },
+      {
+        tag: "0.25.6",
+        from: '    // 官方渠道始终可用：即使旧客户端或异常调用请求关闭，也保持启用。\n    enabled: id2 === PROMA_OFFICIAL_CHANNEL_ID ? true : input.enabled ?? existing.enabled,',
+        to: '    // [补丁 S] 官方渠道可关闭：与其它渠道一致，尊重前端传入的 enabled。\n    enabled: input.enabled ?? existing.enabled,',
+      },
+    ],
     { marker: "[补丁 S] 官方渠道可关闭" }
   );
 }
@@ -299,9 +352,21 @@ if (!rendererDir || !fs.existsSync(rendererDir)) {
     },
     {
       label: "R10 baseUrl 初始化：空串回退到 provider 默认地址",
-      from: '[f,h]=m.useState((e==null?void 0:e.baseUrl)??moe.anthropic)',
-      to: '[f,h]=m.useState((e==null?void 0:e.baseUrl)||moe[(e==null?void 0:e.provider)??"anthropic"]||moe.anthropic)',
-      marker: 'moe[(e==null?void 0:e.provider)??"anthropic"]',
+      // v0.24：默认地址表变量 0.23.62 叫 moe，0.25.6 改名为 Aoe（同一张表，R9 仍打它）
+      candidates: [
+        {
+          tag: "0.23.62",
+          from: '[f,h]=m.useState((e==null?void 0:e.baseUrl)??moe.anthropic)',
+          to: '[f,h]=m.useState((e==null?void 0:e.baseUrl)||moe[(e==null?void 0:e.provider)??"anthropic"]||moe.anthropic)',
+          marker: 'moe[(e==null?void 0:e.provider)??"anthropic"]',
+        },
+        {
+          tag: "0.25.6",
+          from: '[f,h]=m.useState((e==null?void 0:e.baseUrl)??Aoe.anthropic)',
+          to: '[f,h]=m.useState((e==null?void 0:e.baseUrl)||Aoe[(e==null?void 0:e.provider)??"anthropic"]||Aoe.anthropic)',
+          marker: 'Aoe[(e==null?void 0:e.provider)??"anthropic"]',
+        },
+      ],
     },
   ];
 
@@ -309,9 +374,21 @@ if (!rendererDir || !fs.existsSync(rendererDir)) {
     rendererPatches.push(
       {
         label: "S2a 官方渠道卡片不再恒显已启用",
-        from: "const i=e.id===cs,s=i||e.enabled,o=i?e.agentModels??e.models:e.models",
-        to: "const i=e.id===cs,s=e.enabled,o=i?e.agentModels??e.models:e.models",
-        marker: "const i=e.id===cs,s=e.enabled,",
+        // v0.24：官方渠道常量 0.23.62 叫 cs，0.25.6 改名为 is（const is="proma-official"）
+        candidates: [
+          {
+            tag: "0.23.62",
+            from: "const i=e.id===cs,s=i||e.enabled,o=i?e.agentModels??e.models:e.models",
+            to: "const i=e.id===cs,s=e.enabled,o=i?e.agentModels??e.models:e.models",
+            marker: "const i=e.id===cs,s=e.enabled,",
+          },
+          {
+            tag: "0.25.6",
+            from: "const i=e.id===is,s=i||e.enabled,o=i?e.agentModels??e.models:e.models",
+            to: "const i=e.id===is,s=e.enabled,o=i?e.agentModels??e.models:e.models",
+            marker: "const i=e.id===is,s=e.enabled,",
+          },
+        ],
       },
       {
         label: "S2b 官方渠道显示开关（移除 !i && 条件）",
@@ -326,11 +403,14 @@ if (!rendererDir || !fs.existsSync(rendererDir)) {
   }
 
   for (const p of rendererPatches) {
-    // 先挑出与该补丁相关的文件：含已应用 marker 或含待替换锚点
+    // 统一成候选列表：单锚点补丁（R5/R9/S2b）与双版本补丁（R10/S2a）走同一条路径
+    const cands = p.candidates ?? [{ tag: "", from: p.from, to: p.to, marker: p.marker }];
+    // 先挑出与该补丁相关的文件：含任一候选的已应用 marker 或含任一版本的待替换锚点
+    //   （0.25.6 有 20+ 个 index-*.js 分包，这里对每个文件都判断，命中即改，不挑第一个）
     const candidates = files.filter((file) => {
       const src = fs.readFileSync(file, "utf-8");
-      if (p.marker && src.includes(p.marker)) return true;
-      return (src.split(p.from).length - 1) > 0;
+      if (cands.some((c) => c.marker && src.includes(c.marker))) return true;
+      return cands.some((c) => (src.split(c.from).length - 1) > 0);
     });
 
     if (candidates.length === 0) {
@@ -346,8 +426,7 @@ if (!rendererDir || !fs.existsSync(rendererDir)) {
 
     for (const file of candidates) {
       const src = fs.readFileSync(file, "utf-8");
-      const result = patchIdem(`${p.label}（${path.basename(file)}）`, src, p.from, p.to, {
-        marker: p.marker,
+      const result = patchIdemMulti(`${p.label}（${path.basename(file)}）`, src, cands, {
         absentIsApplied: p.absentIsApplied,
       });
       if (result !== src) fs.writeFileSync(file, result, "utf-8");

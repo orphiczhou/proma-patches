@@ -1,0 +1,17 @@
+{
+ "V1": "function canConfigureBotModels() {\n  const auth2 = getAuthState();\n  return auth2.isAuthenticated && isBotModelOwner(auth2.user?.id);\n}",
+ "V2": "allowed: (ownerId) => canConfigureBotModels() && getAuthState().user?.id === ownerId && getSettings().botCustomModelEnabled === true,\n      channels: listCodexChannels,",
+ "V3": "if (provider !== \"openai-codex\" || !isId(channelId) || !isId(modelId) || speed !== \"standard\" && speed !== \"fast\" || accountKey !== void 0 && (typeof accountKey !== \"string\" || !/^[a-f0-9]{64}$/.test(accountKey)) || Object.keys(value).some((k) => ![\"provider\", \"channelId\", \"modelId\", \"speed\", \"accountKey\"].includes(k))) throw new Error(invalid);",
+ "V4": "function botModelChannels(channels) {\n  return channels.filter((c2) => c2.provider === \"openai-codex\" && c2.enabled && !c2.baseUrl?.trim()).flatMap((c2) => {\n    const models = c2.models.filter((m) => m.enabled && !m.accessBlockedReason && isCodexModelAllowed(m.id)).map(({ id: id2, name }) => ({ id: id2, name, fast: getCodexSpeeds(id2).includes(\"fast\") }));\n    return models.length ? [{ id: c2.id, name: c2.name, models }] : [];\n  });\n}",
+ "V5": "const model = botModelChannels(host4.channels()).find((c2) => c2.id === route.channelId)?.models.find((m) => m.id === route.modelId);\n    if (!model || route.speed === \"fast\" && !model.fast) throw new Error(unavailable2);\n    const accountId = host4.accountId(route.channelId);",
+ "V6": "const selected = route?.provider === \"openai-codex\" ? await buildBotCodexModel(sdk, route, host4.codex, assertActive2, safeFetch) : await buildOfficialBotModel(sdk, deps, host4, identity3.revision, assertActive2, safeFetch);",
+ "V7": "const origin2 = route?.provider === \"openai-codex\" ? \"https://chatgpt.com\" : new URL(host4.baseUrl).origin;",
+ "V9a": "if (route?.provider === \"openai-codex\") {\n    assertCurrent();\n    return run2(route);\n  }",
+ "V9b": "if (!routineEnabled() || route?.provider !== \"openai-codex\" && \"blocked\" in await mainBotService.chatAccess(owner, bot))",
+ "V9c": "let blocked;\n      try {\n        if (route?.provider !== \"openai-codex\") {",
+ "V9d": "if (bill && !received && tasks.modelRoute(owner, bot, id2)?.provider !== \"openai-codex\" && \"blocked\" in await mainBotService.chatAccess(owner, bot))",
+ "V9e": "} else if (route?.provider !== \"openai-codex\" && await quota.blocked(ownerId, botId)",
+ "V10": "function sameBotModelRoute(a = official, b = official) {\n  if (a.provider === \"proma\" || b.provider === \"proma\") return a.provider === b.provider && a.modelId === b.modelId;",
+ "V11": "return mainBotService.create(owner, input, route?.provider === \"openai-codex\" ? (dir) => botModels.initialize(dir, route) : void 0);",
+ "V12": "const sameModel = old?.current.provider === \"openai-codex\" && current2.provider === \"openai-codex\" ? old.current.channelId === current2.channelId && old.current.modelId === current2.modelId : old?.current.provider === current2.provider;"
+}

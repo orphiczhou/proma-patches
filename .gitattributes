@@ -1,0 +1,2 @@
+# apply-patches.sh 在 Git Bash 下运行：行尾必须保持 LF（core.autocrlf=true 时重新检出会变 CRLF，bash 报 $'\r' 错误）
+*.sh text eol=lf

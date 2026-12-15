@@ -1,9 +1,16 @@
 # PR 档案索引
 
 > 每轮改动一个目录：`<YYYYMMDD>-<topic>/`，内含 `design.md`（根因+改动点+测试计划）与 `results.md`（实施+审计结果）。
-> 最后更新：2026-12-09。共 **38** 个档案。
+> 最后更新：2026-12-15。共 **40** 个档案。
 
 ---
+
+## 〇、2026-12-10 / 12-15（easy 机器观察器 + 商业版 0.25.6 升级）
+
+| 目录 | 主题 | 关键结论 |
+|---|---|---|
+| [`20261215-v0256-upgrade-bot-unlock`](./20261215-v0256-upgrade-bot-unlock) | **升级 0.25.6 + 补丁 V** — BOT 渠道解绑 | Bot 走独立模型路由（补丁 R 无效）；新增「用户渠道」路由 23 处，实测经 OpenCode 对话成功；补丁 U 退役（上游原生实现）；`apply-patches.sh` 不再覆盖独立 profile 的 channels.json；审计 pass-with-notes |
+| [`20261210-w27-windows-real-observer`](./20261210-w27-windows-real-observer) | **W27** — Windows 机器观察器（Proma-Easy） | requiresReal 的宿主观察器只有 Linux 版；新增 windows-observer 六观察点 + orchestrator 接线，协议层零改动；审计 pass-with-notes |
 
 ## 一、2026-12-09（补丁 R/S/T/U + 会话树）
 

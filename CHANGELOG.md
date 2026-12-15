@@ -7,6 +7,34 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to [Sem
 
 ---
 
+## [升级 0.25.6 + 补丁 V] - 2026-12-15 — 跟进商业版 + BOT 渠道解绑
+
+> 商业版 0.23.62 → **0.25.6**。`apply-patches.sh` v0.24。档案：`pr/20261215-v0256-upgrade-bot-unlock/`。
+
+### 新增
+
+- **补丁 V — BOT 渠道解绑（23 处：main.cjs 16 + 渲染层 7）**：0.25.6 的 Proma Bot 被锁死只能用官方渠道（独立模型路由 `BotModelRoute`，与普通会话的渠道链路完全分离，所以补丁 R 对它无效）。新增「用户渠道」路由形态 `{provider, channelId, modelId}`，会话构建复用 channel-manager 的 `buildModel`。实测 Bot 通过 **OpenCode Go** 对话成功（会话 provider `proma-opencode-go-openai-bot-…`）。**Bot 仍需登录 Proma Cloud**（身份/会话目录绑账号，有意保留），只是不再消耗其套餐/积分。运行时开关 `PROMA_BOT_CHANNEL_UNLOCK=0`。独立审计 `pass-with-notes` 后补漏：新建 Bot 时选用户渠道原先被静默丢弃（V11）、路由 provider 与渠道交叉校验（V5）、「切回上一模型」判定（V12）、单用户渠道自动选型（W3）。
+- **窗口图标按实例选色**（步骤 4.6 固化）：`getIconPath2()` 原指向 `app/dist/resources/icon.ico`，解包形态下该目录不存在 → 任务栏黑图标，且每次重建都丢。现在三个 ico 都放进 `app/dist/resources/`，运行时按 `PROMA_INSTANCE_NAME` 选（dev/pro 共用一份 dist 也能各显各色）。
+
+### 变更
+
+
+- **补丁 R/S/T 双版本锚点**：6 处因上游压缩变量改名，改为「先试旧串、0 次再试新串」，对 0.23.62 / 0.25.6 都幂等。
+- **补丁 U 退役**（仅 ≥ 0.25）：上游原生实现了跨渠道委派（`delegate_agent` 的 `channelId/channelName/modelId`）。差异：原生跨渠道必须传 `modelId`。
+- **补丁 V 失败即终止部署**（`exit 1`）：不允许「没打上却报安装完成」。
+
+### 修复（本次操作中发生的数据事故）
+
+- **`apply-patches.sh` 不再覆盖独立 profile 的 `channels.json`**。原逻辑（自 0.15 时代起）在每次重建时无条件 `cp ~/.proma/channels.json ~/.proma-{dev,pro}/`。`channels.json` 的 apiKey 是各实例 userData 下 safeStorage 加密的密文，用原版文件覆盖的后果：① 原版没有的渠道被直接抹掉（实测 pro 的 **OpenCode Go 渠道**丢失）；② 原版带来的密文在本实例下解不开。现改为**仅当目标 profile 尚无该文件时**才初始化，已存在一律不动（`user-profile.json` 同理）。pro 的渠道配置已从启动前备份完整恢复（6/6，key/enabled/baseUrl 逐项一致）。
+
+### 升级须知
+
+- 0.25.6 首次启动会把 `channels.json` 从 schema v13 迁移到 v14（不可逆）；**重建前务必备份 profile**（本次备份在 `D:/_proma-backup-20261215/`）。
+- 旧实例备份：`D:/Proma-dev-backup-02362-20261215`、`D:/Proma-release-backup-02362-20261215`。回滚：`rm -rf D:/Proma-dev && mv D:/Proma-dev-backup-02362-20261215 D:/Proma-dev`。
+- 渠道 key 是 safeStorage 密文，**绑定 userData**：若某实例的渠道报「解密失败 / 测试通过但会话 401」，在该实例重新填一次 key 即可。
+
+---
+
 ## [补丁 R/S/T/U] - 2026-12-09 — 渠道与协作四项修复
 
 > 全部针对 **0.23.62 商业版主动移除了 OpenCode Go、并对官方渠道做硬编码** 这一前提。
