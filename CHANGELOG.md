@@ -7,6 +7,35 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to [Sem
 
 ---
 
+## [移除树形体系 + TAO watcher] - 2026-12-16 — tree harness 彻底下线
+
+> 用户指示（转述）：TAO watcher 和相关的 tree 这些都去掉，目前看没什么意义，从 pro patch 里一并终结掉，tree harness 这块没有意义。
+> 档案：`pr/20261216-remove-tree-harness/`。
+
+### 移除（代码）
+
+- **`proma-dev-patches.cjs`**（205KB/3812 行 → 95KB/1934 行）：删 `buildTreeTable`（`mcp__tree__*` 全部 30 工具）、`__proma_createTreeMcpServer__`、`treeEngine`/`callTreeState`/`findTreesDirForWorkspace`（含 setSessionVerifier）、`findCallerTreesForBypassGuard` 与 create_session 的 max_sessions 旁路预检/register-session、`__proma_getMcpServers__` 里的 treeServer、`__proma_getPiCustomTools__` 的 tree 渲染、`registerTreePanelIpc`（`proma:get-tree-states` / `proma:tree-view-ready` / `proma:dom-dump` / `proma:navigate-to-session`）、整个 **TAO Watcher** 块（`TAOWatcherManager`、规则引擎、`proma:watcher-*` IPC、watcher 定时器）。session / remote-session / Bot 工具 / HTTP bridge / W2 归档等全部保留。
+- **两个实例 dist**：删 `dist/tree-engine.cjs`；`dist/preload.cjs` 移除追加的 `promaTreeIpc` 桥接；`dist/proma-dev-patches.cjs` 同步。released 早先已移除的 `proma-tree-view.{js,css}` 与 index.html 注入维持移除。
+- **`apply-patches.sh`**：删 `cp tree-engine.cjs` 与（前一轮已删的）树面板部署步骤；清理 tree 相关注释。以后重建不会部署任何 tree 组件。
+- **repo 删源**（`git rm`）：`tree-engine.cjs`（+12 个 `.bak-*`）、`.tree-engine-secret`、`proma-tree-preload-snippet.js`、`release/tree-system-v0.2.1`、`release/tree-system-v0.2.2`（含 patch-l 源）、`tao-engine/`、`scripts/tree-analyze.cjs`、`skills/tree-{auditor,commander,iterative-development,worker}`。不再保留为可恢复补丁（git 历史可查）。
+- **数据**：两个 profile 的 `.context/trees`（~/.proma 15 处、~/.proma-pro 1 处，~218MB）先 zip 备份到 `D:/_proma-backup-20261216/`，再删除；`~/.proma/agent-workspaces/proma/workspace-files/tao-engine/` 的 dom-dump 删除。
+
+### 保留（与 tree 无关或不在范围内）
+
+- session / remote-session MCP、Bot 会话指挥（W/W2）、HTTP bridge、ownership、渠道补丁 V/R/S/T、实例隔离补丁等全部未动。
+- `mcp__session__*` / `mcp__remote-session__*` 不受影响；`delegationDepth` / `parentSessionId` / ownership 规则保留（非 tree 专属）。
+- 历史文档/PR 档案（ARCHITECTURE.md、pr/ 旧档案、`.context/`）未改写；用户 profile 级 workspace skills（`~/.proma*/agent-workspaces/*/skills/`）与 workspace「Tree测试工作区1/2」未删。
+
+### 验证
+
+- `node --check proma-dev-patches.cjs`；`smoke-bot-session-tools` 57/57、`smoke-bot-archive-ownership` 31/31、`smoke-bot-channel-unlock` 38/38。
+- grep：`proma-dev-patches.cjs` 无功能性 tree/watcher 引用（残余仅注释）；`apply-patches.sh` 无 tree 部署。
+- 运行时：pro 启动（带调试端口）确认窗口正常、无相关报错；查完关闭。
+
+### 生效
+
+- release 需重启；pro 未运行（下次启动即新状态）。
+
 ## [移除树形视图 UI] - 2026-12-16 — release / pro 界面去掉树形浮窗入口
 
 > 用户指示：两个实例界面上那个树的视图（树形工作视图插件/入口）没什么用了，从界面上去掉。档案：`pr/20261216-remove-tree-view-ui/`。

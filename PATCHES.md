@@ -22,7 +22,7 @@
 
 > 补丁 U（跨渠道委派）在 0.25.6 **退役**：上游已原生实现 `delegate_agent` 的 `channelId/channelName/modelId`。见第五节。
 >
-> **2026-12-16**：树形 UI 浮窗（`proma-tree-view.js/.css` + index.html 注入 + preload `promaTreeIpc` 桥接，原 apply-patches.sh 步骤 4 的 Tree 面板部署）**已从界面移除**——不再部署、不再注入；`apply-patches.sh` 对应步骤已删。底层树能力（`tree-engine.cjs` / `mcp__tree__*` / trees 数据 / TAO watcher / `registerTreePanelIpc` IPC handlers）保留。见 `pr/20261216-remove-tree-view-ui/`。
+> **2026-12-16**：树形体系（tree harness + TAO watcher）**整体下线移除**：① 上午先移除界面上的树形视图（`proma-tree-view.js/.css` + index.html 注入 + preload `promaTreeIpc` 桥接）；② 随后从 `proma-dev-patches.cjs` 删除 tree 相关代码（`buildTreeTable`/`mcp__tree__*`、`__proma_createTreeMcpServer__`、treeEngine/callTreeState、create_session 旁路守卫、`registerTreePanelIpc` IPC handlers、`__proma_getMcpServers__` 的 treeServer、`__proma_getPiCustomTools__` 的 tree 渲染）与整个 TAO watcher（含 `proma:watcher-*` IPC）；③ 实例 dist 删 `tree-engine.cjs`、清 preload 的 `promaTreeIpc`；④ `apply-patches.sh` 删 `cp tree-engine.cjs` 与树面板部署步骤；⑤ repo 删源文件（`tree-engine.cjs*`、`.tree-engine-secret`、`proma-tree-preload-snippet.js`、`release/tree-system-v*`、`tao-engine/`、`scripts/tree-analyze.cjs`、`skills/tree-*`）。**不再保留为可恢复补丁**（git 历史可查）；见 `pr/20261216-remove-tree-harness/`。
 
 ---
 
@@ -38,7 +38,7 @@
 
 ### 补丁 P — pi 运行时 customTools 注入
 
-- **作用**：pi IIFE 内 `buildPiBuiltinTools` 之后，调 `global.__proma_getPiCustomTools__` 把 tree / session / remote-session 三组工具注入为 customTools。
+- **作用**：pi IIFE 内 `buildPiBuiltinTools` 之后，调 `global.__proma_getPiCustomTools__` 把 session / remote-session 两组工具注入为 customTools（2026-12-16 树形体系下线后不含 tree 组）。
 - **锚点**：`          piBuiltinTools = builtinMcpResult.tools;`（10 空格缩进，0.23.62 唯一）
 - **实现**：`sed` 注入，`agentRuntime: void 0`（0.23.62 pi IIFE 已无该变量，简写属性会 ReferenceError）
 - **失败后果**：pi 会话失去三组 MCP 工具。

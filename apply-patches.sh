@@ -19,7 +19,7 @@
 #   （0.23.62 重构），注入 ctx.agentRuntime 改为显式 void 0（pi IIFE 已无该变量，简写属性会 ReferenceError）
 # v0.19 (2026-12-08): 补 zod —— 上游 0.23.x 移除 zod 依赖（改用自带 @earendil-works/pi-schema），
 #   补丁 P/A 的 MCP/customTools 钩子依赖 zod v4 API，缺失时三组工具静默返回空
-#   （会话里看不到 mcp__tree__* / mcp__session__* / mcp__remote-session__*）。
+#   （会话里看不到 mcp__session__* / mcp__remote-session__*）。
 #   修复：解包后若 app/node_modules/zod 缺失，从 assets/vendor/zod（4.4.3，取自 0.15.7 官方包）补入。
 # 补丁 Q (v0.20): Pi 运行时 collaboration 注入条件对齐 Claude（修复 delegationDepth 伪可用陷阱）
 # v0.21 (2026-12-09): 新增补丁 R（恢复 OpenCode Go 渠道）+ 补丁 S（Proma 官方渠道可关闭）
@@ -76,7 +76,7 @@ if [ -d app.asar.unpacked/node_modules ]; then
 fi
 
 # 补齐 zod（v0.19）——0.23.x 上游移除 zod 依赖，补丁 P/A 钩子依赖 zod v4 API；
-#   缺失时 __proma_getPiCustomTools__ 返回 []，pi 会话静默失去 mcp__tree__*/mcp__session__*/mcp__remote-session__*
+#   缺失时 __proma_getPiCustomTools__ 返回 []，pi 会话静默失去 mcp__session__*/mcp__remote-session__*
 if [ ! -d "$PROMA_DEV/resources/app/node_modules/zod" ]; then
   ZOD_SRC="$SCRIPT_DIR/assets/vendor/zod"
   if [ -d "$ZOD_SRC" ]; then
@@ -140,12 +140,12 @@ echo "[3/6] 打 sed 补丁..."
 
 # 补丁 A: [v0.18 废弃] claude 运行时 MCP 钩子 — 上游 0.23.x 移除 claude 运行时（纯 pi 架构，claude-agent-sdk 痕迹 0）
 #   0.23.62 中锚点 const dynamicCtx = buildDynamicContext({ 落在 pi IIFE（212162），作用域无 sdk 变量：
-#   注入行引用 sdk 会 ReferenceError 崩会话创建；且与补丁 P 重复注入 session/remote-session/tree 三组。
+#   注入行引用 sdk 会 ReferenceError 崩会话创建；且与补丁 P 重复注入 session/remote-session 两组。
 #   pi 会话的三组工具由补丁 P（__proma_getPiCustomTools__）全量提供。
 echo "  补丁 A: 跳过（v0.18 废弃：上游 0.23.x 移除 claude 运行时，pi 由补丁 P 覆盖）"
 
-# 补丁 P (v0.20, v0.18 锚点适配): pi 运行时注入 tree/session/remote-session customTools
-#   pi IIFE 内 buildPiBuiltinTools 之后，调 patches 的 __proma_getPiCustomTools__ 把三组工具作为 customTools 注入。
+# 补丁 P (v0.20, v0.18 锚点适配): pi 运行时注入 session/remote-session customTools
+#   pi IIFE 内 buildPiBuiltinTools 之后，调 patches 的 __proma_getPiCustomTools__ 把两组工具作为 customTools 注入。
 #   v0.18 锚点: `piBuiltinTools = builtinMcpResult.tools;`（0.23.62 重构，piSdk 在 212105 定义、锚点在 212153，10 空格缩进唯一）
 #   agentRuntime: void 0 — 0.23.62 pi IIFE 已无 agentRuntime 变量，简写属性会 ReferenceError；patches 仅透传，undefined 无害
 echo "  补丁 P: pi customTools 注入..."
@@ -325,7 +325,6 @@ mkdir -p "$PROMA_DEV/resources/app/dist"
 cp "$TMPDIR/main-patched.cjs" "$PROMA_DEV/resources/app/dist/main.cjs"
 cp "$SCRIPT_DIR/proma-dev-patches.cjs" "$PROMA_DEV/resources/app/dist/"
 cp "$SCRIPT_DIR/proma-mcp-server.cjs" "$PROMA_DEV/resources/app/dist/"
-cp "$SCRIPT_DIR/tree-engine.cjs" "$PROMA_DEV/resources/app/dist/"
 # agent-runtime.cjs 是会话运行时的独立打包（模型构建在这里），补丁 R1/R2/R3 已打进 $TMPDIR 版本
 if [ -f "$TMPDIR/app/dist/agent-runtime.cjs" ]; then
   cp "$TMPDIR/app/dist/agent-runtime.cjs" "$PROMA_DEV/resources/app/dist/agent-runtime.cjs"
@@ -341,12 +340,10 @@ cp -r "$TMPDIR/app/dist/renderer/"* "$PROMA_DEV/resources/app/dist/renderer/" 2>
 # 移除 hydration 幂等守卫（补丁 E renderer）
 sed -i 's/if(qe.has(e))return qe;//g' "$PROMA_DEV/resources/app/dist/renderer/assets/index-"*.js 2>/dev/null || echo "   (renderer 补丁跳过)"
 
-# [2026-12-16 用户裁决] 树形视图已从界面移除：不再部署 proma-tree-view.js/css、不再往 index.html 注入 link/script、
-# 不再追加 preload 的 promaTreeIpc 桥接。原步骤每次重建都会把树形浮窗重新装回界面（🌳 入口按钮 + 浮窗 + Ctrl+Shift+T）。
-# 保留的底层能力：tree-engine.cjs（上面已 cp）、mcp__tree__* 工具、trees 数据、TAO watcher、
-# proma-dev-patches.cjs 里的 registerTreePanelIpc IPC handlers（无 UI 调用，纯 inert）。
-# 源文件仍在 release/tree-system-v0.2.2/patch-l/ 与 proma-tree-preload-snippet.js；要恢复树视图：
-#   手动 cp js/css 到 dist/renderer/assets/ + index.html 注入（css 到 </head> 前、js 到 </body> 前）+ preload 追加。
+# [2026-12-16 树形体系整体下线] 不再部署任何 tree 组件：
+#   树形视图 UI（proma-tree-view.js/css + index.html 注入 + preload promaTreeIpc 桥接）已于上午移除；
+#   随后 tree-engine.cjs、mcp__tree__* 工具、registerTreePanelIpc、TAO watcher 也从 proma-dev-patches.cjs 删除，
+#   repo 内源文件（tree-engine.cjs / patch-l / tree-system / proma-tree-preload-snippet.js / tao-engine / tree skill）已删除。
 
 # 对齐版本号
 echo "  对齐版本号..."
@@ -481,23 +478,6 @@ echo "   5. 外部 MCP: node proma-mcp-server.cjs --dev 测试自动发现"
 echo "============================================"
 
 # ====================================================================
-# 注：tree skill（tree-commander / tree-worker / tree-auditor）在 **profile workspace 级**，
-#     不在代码目录。
-#     ~/.proma-dev/agent-workspaces/default/skills/   (dev)
-#     ~/.proma-pro/agent-workspaces/default/skills/   (pro)
-#     ~/.proma/agent-workspaces/default/skills/       (release 正式版 profile)
-#
-# apply-patches.sh 只操作 D:/Proma-dev 代码目录（辅助组件层 tree-engine.cjs /
-# proma-dev-patches.cjs / proma-mcp-server.cjs 等 dist 补丁），**不部署 skill**。
-# v0.2.2 打包也已剥离 skills 目录，故 skill 必须从源工作区手动 cp。
-#
-# 手动部署 skill（三实例对齐 commander v2.8 / worker v2.5 / auditor v1.0）：
-#   SRC="$SCRIPT_DIR/skills"
-#   for profile in "$HOME/.proma-dev" "$HOME/.proma-pro" "$HOME/.proma"; do
-#     DST="$profile/agent-workspaces/default/skills"
-#     [ -d "$DST" ] || mkdir -p "$DST"
-#     cp -r "$SRC/tree-commander" "$SRC/tree-worker" "$SRC/tree-auditor" "$DST/"
-#   done
-#
-# 详见 ~/.proma/agent-workspaces/proma/workspace-files/.context/v0.17-skill-check.md
+# 2026-12-16：树形体系（tree-engine / mcp__tree__* / tree 面板 UI / TAO watcher / tree skill 源）已整体下线。
+#   apply-patches.sh 不再部署任何 tree 组件；repo 内相关源文件已删除（git 历史可查）。
 # ====================================================================
