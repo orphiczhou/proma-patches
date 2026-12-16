@@ -21,6 +21,8 @@
 | 渠道与协作 | **R** / **S** / **T** / **V** / **W** | OpenCode Go 恢复、官方渠道可关、子会话显示、**BOT 渠道解绑**、**BOT 会话指挥** |
 
 > 补丁 U（跨渠道委派）在 0.25.6 **退役**：上游已原生实现 `delegate_agent` 的 `channelId/channelName/modelId`。见第五节。
+>
+> **2026-12-16**：树形 UI 浮窗（`proma-tree-view.js/.css` + index.html 注入 + preload `promaTreeIpc` 桥接，原 apply-patches.sh 步骤 4 的 Tree 面板部署）**已从界面移除**——不再部署、不再注入；`apply-patches.sh` 对应步骤已删。底层树能力（`tree-engine.cjs` / `mcp__tree__*` / trees 数据 / TAO watcher / `registerTreePanelIpc` IPC handlers）保留。见 `pr/20261216-remove-tree-view-ui/`。
 
 ---
 

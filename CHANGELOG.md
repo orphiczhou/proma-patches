@@ -7,6 +7,25 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to [Sem
 
 ---
 
+## [移除树形视图 UI] - 2026-12-16 — release / pro 界面去掉树形浮窗入口
+
+> 用户指示：两个实例界面上那个树的视图（树形工作视图插件/入口）没什么用了，从界面上去掉。档案：`pr/20261216-remove-tree-view-ui/`。
+
+### 变更
+
+- **release / pro 两实例的 `dist/renderer/index.html` 不再加载 `proma-tree-view.js`**（删掉注入的两行：`<link ... proma-tree-view.css>` + `<script src="./assets/proma-tree-view.js">`），并删除已无引用的 `renderer/assets/proma-tree-view.js` / `proma-tree-view.css`。🌳 入口按钮、「🌳 任务树」浮窗、Ctrl+Shift+T 全部消失（它们都在这个脚本里）。
+- **`apply-patches.sh` 步骤 4**：删掉「部署 Tree 面板 UI（proma-tree-view）」（cp js/css + index.html 注入）与「部署 preload promaTreeIpc 桥接」两块部署步骤（换成注释说明恢复方法）→ 以后重建不会再把树形视图装回界面。
+- **保留不动**：`tree-engine.cjs`、`mcp__tree__*` 工具、trees 数据、TAO watcher、preload 的 `promaTreeIpc` 桥接（inert）、`proma-dev-patches.cjs` 的 `registerTreePanelIpc` IPC handlers（inert）、`release/tree-system-v0.2.2/patch-l/` 源文件。
+
+### 验证
+
+- 静态：两 dist index.html 0 引用；assets 两文件已删；两 dist index.html 逐字节相同；`tree-engine.cjs` / `proma-dev-patches.cjs` md5 未变；`bash -n apply-patches.sh` 过。
+- 运行时（pro 带 9334 临时启动）：主窗口 `[class*="ptv-"]` 0、无「任务树」文字、无 proma-tree-view 资源；`window.promaTreeIpc` 仍 object（preload 未动）；页面正常。查完关闭 pro。
+
+### 生效
+
+- 需**重启**：`renderer/index.html` 是窗口启动时加载的静态文件。release 当前运行中（本会话宿主，本轮未重启）→ 重启后生效；pro 未运行 → 下次启动即是新界面。
+
 ## [补丁 W2] - 2026-12-16 — Bot 可归档会话
 
 > 仅 `proma-dev-patches.cjs`（不改 main.cjs）。档案：`pr/20261216-bot-archive-sessions/`。冒烟：`smoke-bot-session-tools.cjs` 57 项 + `smoke-bot-archive-ownership.cjs` 31 项。
