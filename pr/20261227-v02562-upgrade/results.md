@@ -49,6 +49,7 @@ P/Q/B/E/I/J/K/L/3/W 锚点在 0.25.62 原样命中，零改动。
 - 部署：两处 live dist 直接打 R12a/b/c（各 3 处，其余 14 处幂等跳过，0 失败）+ 整文件 cp `proma-dev-patches.cjs`；两 dist md5 一致、`node --check` 通过；旧 dist 备份在 `D:/_proma-backup-20261227/dist-pre-r12/`。
 - 验证：冒烟 `smoke-opencode-selfheal.cjs` **30/30**（含 main.cjs 落点）；W/W2 回归 57/57、31/31。**端到端**（隔离 verify 实例，临时 profile）：启动捕获 → 快照落在 `electron-verify/`，key 为标记值 → 模拟原版 purge 删掉渠道 → 重启后 `channels.json` 自动补回，key 与 37 个模型完整。验完已清理（`~/.proma-verify`、测试快照）。
 - **待用户操作**：① 重启 release（R12 随新 dist 加载；本会话宿主是 release，不能代重启）；② 在 release 渠道设置给 OpenCode Go 粘一次 API Key（已恢复的条目 key 为空；填完即被快照留底，之后原版再删也会自动补回）。
+  - ✅ **已完成（2026-12-27 15:53 用户操作后回读确认）**：release 重启，bridge `instance=release`；`~/.proma/channels.json` 里 OpenCode Go 在场且 key 已填（密文 112 字符）；快照 `proma-opencode-go-channel.snapshot.json` 落在 `AppData/Roaming/@proma/electron/`（非隔离启动 → userData 为 `electron`），内容与渠道一致。原版日志里最后一次 purge 仍是 12:20:19 那条，之后没有新删除。R12 闭环成立。
 - 已知取舍：快照绑 userData——填 key 时用哪种方式启动 release（隔离 `start-release.bat` / 非隔离直启），以后保持一致，否则密文解不开（与「easy 不得与 pro 共用 profile」同源约束）。
 
 ### 5. 审计与遗留

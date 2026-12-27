@@ -29,6 +29,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to [Sem
 - 原版每次读配置仍会 purge release 共享 profile 里的 OpenCode Go 渠道条目（含 apiKey）——release 重启后由补丁 R12 从 userData 快照自动补回；快照也没有时才需跑 `restore-release-opencode.cjs`。快照绑 userData：填 key 时用哪种方式启动 release，以后保持一致。
 - V12「同渠道切模型后切回上一模型」的真机点选验证仍待确认（0.25.6 时代遗留项）。
 
+### 追加（同日）：版本门控 fail-closed + 复盘档案
+
+- `apply-patches.sh` v0.26.1：V / W / U 退役判定统一走 `require_ge`——目标版本 ≥ 0.25 却没进分支即终止部署（不再「静默跳过」后仍报安装完成）；自检不调用 `version_ge` 本身（误判分支会被同一个坏函数骗过），直接拆版本号数字段，旧版 / 空值 / 脏值仍合法跳过。故障注入验证：恒 false 的 `version_ge` × 9 种版本串。用户重启 release 并填 key 后确认 R12 快照已落在 userData、渠道稳定。
+- 复盘 `pr/20261227-v02562-upgrade/retro.md`：做对的 6 件事、踩的 9 个坑（后台 Shell 是 PowerShell 宿主 / `source` 部署脚本会真实执行 / 按路径杀进程会连宿主一起杀 / 管道吞退出码 …）、留给下次升级的检查单；`PATCHES.md` 开发规范新增 13–15 条。
+
 ---
 
 ## [移除树形体系 + TAO watcher] - 2026-12-16 — tree harness 彻底下线

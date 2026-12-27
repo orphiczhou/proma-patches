@@ -4,6 +4,8 @@
 #   T1 fne、T2 BC、T4 gQe/Vn；V 锚点表双版本 0256/02562 自动选，BotWindow W1-W6 双候选）；
 #   version_ge 改纯 bash 比较 —— PowerShell 宿主的后台环境里 sort 会解析到 System32\sort.exe（无 -V），
 #   导致 0.25.62 < 0.25 误判、补丁 V/W 被静默跳过（实战踩坑，详见 pr/20261227-v02562-upgrade/）。
+#   同日追加：V / W / U 退役判定统一走 require_ge —— 目标版本 ≥ 0.25 却没进分支 = 终止部署（fail-closed）；
+#   自检不调用 version_ge 本身，直接拆版本号数字段；旧版 / 空值 / 脏值仍合法跳过。
 # v0.25 (2026-12-15): 补丁 W —— Bot 会话指挥（session / remote-session 工具注入 Bot 的 pi 会话 + 建会话限速 + 提示词指引）
 # v0.24 (2026-12-15): 适配商业版 0.25.6 升级 —— 补丁 R/S/T 三个脚本的 6 个改名锚点改成「新旧双版本候选」
 #   （S1 id→id2、R10 moe→Aoe、S2a cs→is、T1 Ute→sne、T2 LC→DC、T4 SWe→tQe），对 0.23.62 仍幂等可用；
@@ -252,8 +254,29 @@ node "$SCRIPT_DIR/assets/patch-opencode-and-official.cjs" "$TMPDIR/main-patched.
 #   失败（exit 1）时终止部署、不静默；运行时可用 PROMA_BOT_CHANNEL_UNLOCK=0 回到上游行为。
 #   共 23 处：main.cjs 16（V0–V7 / V9×5 / V10–V12）+ 渲染层 BotWindow 7（W1–W7）。
 #   冒烟：node assets/smoke-bot-channel-unlock.cjs <main.cjs> [BotWindow-*.js]
+# v0.26.1：三个版本门控（V / W / U）统一用 require_ge —— 「目标版本 ≥ 基线却没进分支」直接终止。
+#   2026-12-27 实战：PowerShell 宿主后台 sort 解析到 System32\sort.exe，version_ge 误判 false → V/W 静默跳过、
+#   U 照打并报 7 处失败，但脚本仍一路跑到「安装完成」。门控必须和锚点一样 fail-closed。
+#   原因：V/W 一旦跳过，Bot 就只能用官方渠道 / 没有 session 工具，这不是「可选功能没装」而是功能倒退。
+require_ge() { # label base
+  if version_ge "$APP_VERSION" "$2"; then return 0; fi
+  # 自检不能用 version_ge 自己（它坏了才走到这里）：直接拆目标版本的数字段。
+  #   0.25.x 及以上一律不允许「跳过」——V/W 是功能底线，U 的退役判定同理。
+  local __maj __min IFS=.
+  __maj="${APP_VERSION%%.*}"; __min="${APP_VERSION#*.}"; __min="${__min%%.*}"
+  case "$__maj$__min" in *[!0-9]*|"") __maj=0; __min=0 ;; esac
+  if [ "$__maj" -gt 0 ] || [ "$__min" -ge 25 ]; then
+    echo "  !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+    echo "  !!! 版本门控误判：$1 要求 ≥ $2，但 version_ge 判 '$APP_VERSION' 不满足。 !!!"
+    echo "  !!! 目标版本是 $APP_VERSION，不该跳过——是比较函数被环境破坏（见文件头 v0.26 说明）。"
+    echo "  !!! 终止部署，勿启动实例（步骤 1 已把它重建为未打补丁的原版）。"
+    echo "  !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+    exit 1
+  fi
+  return 1
+}
 PATCH_V_STATUS="跳过（版本 < 0.25）"
-if version_ge "$APP_VERSION" 0.25; then
+if require_ge "补丁 V" 0.25; then
   echo "  补丁 V: BOT 渠道解绑（Bot 可用用户自己的渠道，如 OpenCode Go）..."
   if node "$SCRIPT_DIR/assets/patch-bot-channel-unlock.cjs" "$TMPDIR/main-patched.cjs" "$TMPDIR/app/dist/renderer/assets"; then
     echo "    (补丁 V 已打)"
@@ -283,7 +306,7 @@ fi
 #   每次建会话/发消息/归档追加一行到 <profile>/bot-session-tools.jsonl。仅 purpose=main 的会话注入。
 #   开关 PROMA_BOT_SESSION_TOOLS=0。锚点针对 0.25.6；失败即终止（与补丁 V 同口径）。
 PATCH_W_STATUS="跳过（版本 < 0.25）"
-if version_ge "$APP_VERSION" 0.25; then
+if require_ge "补丁 W" 0.25; then
   echo "  补丁 W: Bot 会话指挥（session / remote-session 工具注入 Bot）..."
   if node "$SCRIPT_DIR/assets/patch-bot-session-tools.cjs" "$TMPDIR/main-patched.cjs"; then
     echo "    (补丁 W 已打)"
@@ -318,7 +341,7 @@ node "$SCRIPT_DIR/assets/patch-delegated-child-visibility.cjs" "$TMPDIR/app/dist
 #   设 PROMA_SKIP_U=1 可跳过。
 # v0.24：目标版本 ≥ 0.25 时退役 —— 上游 0.25.6 原生实现跨渠道委派（delegate_agent 已带 channelId/channelName/modelId，
 #   resolveDelegationRoute），补丁 U 的 7 个锚点全部消失；脚本文件保留不删。< 0.25 仍调用。
-if version_ge "$APP_VERSION" 0.25; then
+if require_ge "补丁 U 退役判定" 0.25; then
   echo "  补丁 U: 跳过（v0.24 退役：上游 0.25.6 原生支持 delegate_agent 的 channelId/modelId）"
 else
   echo "  补丁 U: 跨渠道委派..."

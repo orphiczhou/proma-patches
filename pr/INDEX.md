@@ -9,7 +9,7 @@
 
 | 目录 | 主题 | 关键结论 |
 |---|---|---|
-| [`20261227-v02562-upgrade`](./20261227-v02562-upgrade) | **升级 0.25.62** — R/S/T/V/W 锚点适配 + release OpenCode 恢复 | 又一批压缩变量改名全部改多版本候选；V 锚点表双版本自动选；`version_ge` 改纯 bash（System32 sort.exe 陷阱 → V/W 曾被静默跳过）；两实例 dist md5 一致、真机 bridge 验证；新增 `restore-release-opencode.cjs` 恢复被原版 purge 的渠道条目（key 需手填）；**追加补丁 R12 自愈**：原版共用 `~/.proma` 每读配置就删 OpenCode Go（日志实锤），release 侧 userData 快照 + readConfig/writeConfig/deleteChannel 三钩子自动补回，verify 实例端到端通过 |
+| [`20261227-v02562-upgrade`](./20261227-v02562-upgrade) | **升级 0.25.62** — R/S/T/V/W 锚点适配 + release OpenCode 恢复 | 又一批压缩变量改名全部改多版本候选；V 锚点表双版本自动选；`version_ge` 改纯 bash（System32 sort.exe 陷阱 → V/W 曾被静默跳过），追加 `require_ge` 让版本门控 fail-closed；两实例 dist md5 一致、真机 bridge 验证；新增 `restore-release-opencode.cjs` 恢复被原版 purge 的渠道条目（key 需手填）；**追加补丁 R12 自愈**：原版共用 `~/.proma` 每读配置就删 OpenCode Go（日志实锤），release 侧 userData 快照 + readConfig/writeConfig/deleteChannel 三钩子自动补回，verify 实例端到端通过；**`retro.md` 复盘**：6 件做对的事、9 个坑、下次升级检查单 |
 
 | 目录 | 主题 | 关键结论 |
 |---|---|---|
