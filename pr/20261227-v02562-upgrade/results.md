@@ -40,12 +40,16 @@ P/Q/B/E/I/J/K/L/3/W 锚点在 0.25.62 原样命中，零改动。
   release 用临时 verify profile（`PROMA_INSTANCE_NAME=verify` + ISOLATED + INDEPENDENT_PROFILE）启动 → `:19877 {"instance":"verify",…}`。
   验证完 kill，`~/.proma-verify` 已删。
 
-### 4. release 的 OpenCode Go 恢复
+### 4. release 的 OpenCode Go 恢复（用户指令第 3 项）
 
-- 现状：原版 0.25.62 于 2026-12-27 11:34 启动时把 `~/.proma/channels.json` 的 opencode-go-openai 再次 purge（上游行为）。
-- 已执行 `node assets/restore-release-opencode.cjs`：从 pro profile 取模板（id `567d11c9…`、37 个模型、baseUrl `https://opencode.ai/zen/go/v1`），apiKey 留空写回；备份 `channels.json.bak-pre-opencode-restore-20261227T041957`。
-- **待用户操作**：在 release 的渠道设置里给 OpenCode Go 粘贴一次 API Key（safeStorage 密文绑实例 userData，不能跨 profile 拷贝；明文 key 可直接填，补丁 R11b 会 trim）。
-- 已知取舍：原版每次启动仍会 purge 该条目（原版红线不可改）；被删后重跑本脚本即可；release 自身装了补丁 R，不会再 purge。
+- 现状：原版 0.25.62 于 2026-12-27 11:34 启动时把 `~/.proma/channels.json` 的 opencode-go-openai purge（上游行为）。
+- 已执行 `node assets/restore-release-opencode.cjs`：从 pro profile 取模板（id `567d11c9…`、37 个模型、baseUrl `https://opencode.ai/zen/go/v1`），apiKey 留空写回。
+- **根因修正（同日下午追查）**：12:19:57 恢复后 12:20:19 又被删——删除记录在**原版**的 `electron/logs/main.log`（「已删除不再支持的渠道: OpenCode Go (567d11c9…)」），不是 release。release dist 的 `isCommercialChannelAllowed` 对 `opencode-go-openai` 已 `return true`；但 release 与原版共用 `~/.proma`，原版只要读一次配置就把渠道连 apiKey 一起删掉。之前「被删后重跑脚本」只是止血，治不了本。
+- **治本：补丁 R12 自愈**（v0.26）：release 侧在本实例 userData 下维护快照（含加密 apiKey；放 profile 目录会被另一 userData 的实例解不开），main.cjs 三处钩子——`readConfig` 渠道缺失且有快照 → 补回并落盘；`writeConfig` 渠道在场 → 更新快照（用户填完 key 立即留底）；`deleteChannel` 用户主动删 → 删快照不再复活；同 id 渠道被改成别的 provider → 删快照不复活。钩子本体 `proma-dev-patches.cjs` `__promaOpenCodeSelfHeal__`，开关 `PROMA_OPENCODE_SELFHEAL=0`。
+- 部署：两处 live dist 直接打 R12a/b/c（各 3 处，其余 14 处幂等跳过，0 失败）+ 整文件 cp `proma-dev-patches.cjs`；两 dist md5 一致、`node --check` 通过；旧 dist 备份在 `D:/_proma-backup-20261227/dist-pre-r12/`。
+- 验证：冒烟 `smoke-opencode-selfheal.cjs` **30/30**（含 main.cjs 落点）；W/W2 回归 57/57、31/31。**端到端**（隔离 verify 实例，临时 profile）：启动捕获 → 快照落在 `electron-verify/`，key 为标记值 → 模拟原版 purge 删掉渠道 → 重启后 `channels.json` 自动补回，key 与 37 个模型完整。验完已清理（`~/.proma-verify`、测试快照）。
+- **待用户操作**：① 重启 release（R12 随新 dist 加载；本会话宿主是 release，不能代重启）；② 在 release 渠道设置给 OpenCode Go 粘一次 API Key（已恢复的条目 key 为空；填完即被快照留底，之后原版再删也会自动补回）。
+- 已知取舍：快照绑 userData——填 key 时用哪种方式启动 release（隔离 `start-release.bat` / 非隔离直启），以后保持一致，否则密文解不开（与「easy 不得与 pro 共用 profile」同源约束）。
 
 ### 5. 审计与遗留
 

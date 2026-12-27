@@ -17,6 +17,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to [Sem
 - 新一批压缩变量改名（S1 `id2→id3`、R10 `Aoe→Doe`、S2a `is→rs`、T1 `sne→fne`、T2 `DC→BC`、T4 `tQe/Bn→gQe/Vn`、V 锚点表 `identity3→identity4`/`id2→id3`、BotWindow `So/pn/js/vr/hn→pi/qn/Ls/zr/Fn` 与渠道变量 `a→o`）全部走多版本候选，对 0.23.62/0.25.6 仍幂等；V 锚点表双版本（`bot-channel-anchors-0256.json` / `-02562.json`）由脚本按 main.cjs 特征自动选表。
 - **`version_ge` 改纯 bash 比较**：PowerShell 宿主的后台环境里 `sort -V` 会解析到 `System32\sort.exe`（无 `-V`），导致 `0.25.62 < 0.25` 误判、补丁 V/W 被静默跳过（实战踩出，U 的 7 处失败暴露）。部署脚本的版本门控不再依赖外部排序工具。
 - 新增 `assets/restore-release-opencode.cjs`：原版 0.25.62 每次启动会 purge `~/.proma` 里的 OpenCode Go 渠道（release 与原版共用 profile）；本脚本从 pro profile 取模板重写条目（apiKey 留空，需在 release 渠道设置里粘一次 key）。
+- **补丁 R12 OpenCode Go 自愈（同日下午追加）**：首次恢复后渠道又被删，日志实锤是**原版**读配置时 purge 的（release dist 自身已放行，但共用 `~/.proma`）。release 侧在本实例 userData 下维护快照（含加密 apiKey），main.cjs 三钩子：`readConfig` 缺失有快照则补回并落盘、`writeConfig` 在场则更新快照、`deleteChannel` 主动删则清快照（同 id 改 provider 同理不复活）。开关 `PROMA_OPENCODE_SELFHEAL=0`；冒烟 30 项 + 隔离 verify 实例端到端（捕获 → 模拟 purge → 重启自动补回）通过。
 
 ### 兼容性
 
@@ -25,7 +26,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to [Sem
 
 ### 需要知道的风险
 
-- 原版每次启动仍会 purge release 共享 profile 里的 OpenCode Go 渠道条目——被删后重跑 `restore-release-opencode.cjs` 即可；release 自身（补丁 R）不会再 purge。
+- 原版每次读配置仍会 purge release 共享 profile 里的 OpenCode Go 渠道条目（含 apiKey）——release 重启后由补丁 R12 从 userData 快照自动补回；快照也没有时才需跑 `restore-release-opencode.cjs`。快照绑 userData：填 key 时用哪种方式启动 release，以后保持一致。
 - V12「同渠道切模型后切回上一模型」的真机点选验证仍待确认（0.25.6 时代遗留项）。
 
 ---

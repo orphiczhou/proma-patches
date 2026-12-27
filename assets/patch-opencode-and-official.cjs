@@ -263,6 +263,60 @@ main = patchIdem(
   { marker: 'typeof encryptedKey === "string" ? encryptedKey.trim()' }
 );
 
+// R12 (v0.26, 2026-12-27): OpenCode Go 渠道自愈——release 与原版共用 ~/.proma，原版每次 readConfig 都会把
+//   opencode-go-openai purge 掉（连 apiKey）。钩子本体在 proma-dev-patches.cjs 的 __promaOpenCodeSelfHeal__，
+//   这里只在 main.cjs 接三处：readConfig（heal）/ writeConfig（capture）/ deleteChannel（forget）。
+//   开关 PROMA_OPENCODE_SELFHEAL=0。冒烟 assets/smoke-opencode-selfheal.cjs。
+main = patchIdem(
+  "R12a readConfig: OpenCode Go 缺失时从快照补回",
+  main,
+  '    if (removed.length > 0) {\n      recordChannelRemovalNotice(removed);\n    }\n    return migratedConfig;',
+  [
+    '    /* proma-patch:opencode-selfheal-read */',
+    '    try {',
+    '      const __heal = global.__promaOpenCodeSelfHeal__ ? global.__promaOpenCodeSelfHeal__.heal(migratedConfig.channels) : null;',
+    '      if (__heal && __heal.healed) {',
+    '        migratedConfig.channels = __heal.channels;',
+    '        writeConfig(migratedConfig);',
+    '        console.warn("[proma-patch] OpenCode Go \\u6E20\\u9053\\u5DF2\\u4ECE\\u5FEB\\u7167\\u6062\\u590D");',
+    '      }',
+    '    } catch (e) {',
+    '      console.warn("[proma-patch] opencode self-heal failed:", e && e.message);',
+    '    }',
+    '    if (removed.length > 0) {',
+    '      recordChannelRemovalNotice(removed);',
+    '    }',
+    '    return migratedConfig;',
+  ].join('\n'),
+  { marker: '/* proma-patch:opencode-selfheal-read */' }
+);
+
+main = patchIdem(
+  "R12b writeConfig: OpenCode Go 在场时更新快照",
+  main,
+  'function writeConfig(config2) {\n  const configPath = getChannelsPath();',
+  [
+    'function writeConfig(config2) {',
+    '  /* proma-patch:opencode-selfheal-write */',
+    '  try { if (global.__promaOpenCodeSelfHeal__) global.__promaOpenCodeSelfHeal__.capture(config2.channels); } catch (e) { console.warn("[proma-patch] opencode self-heal capture failed:", e && e.message); }',
+    '  const configPath = getChannelsPath();',
+  ].join('\n'),
+  { marker: '/* proma-patch:opencode-selfheal-write */' }
+);
+
+main = patchIdem(
+  "R12c deleteChannel: 用户主动删除时清掉快照",
+  main,
+  '  const removed = config2.channels.splice(index2, 1)[0];\n  writeConfig(config2);',
+  [
+    '  const removed = config2.channels.splice(index2, 1)[0];',
+    '  /* proma-patch:opencode-selfheal-delete */',
+    '  try { if (global.__promaOpenCodeSelfHeal__) global.__promaOpenCodeSelfHeal__.forget(removed); } catch (e) { console.warn("[proma-patch] opencode self-heal forget failed:", e && e.message); }',
+    '  writeConfig(config2);',
+  ].join('\n'),
+  { marker: '/* proma-patch:opencode-selfheal-delete */' }
+);
+
 // S1: 官方渠道 enabled 硬编码 true → 尊重前端传入值
 if (skipS) {
   console.log("  - S1 跳过（PROMA_SKIP_S_OFFICIAL=1）");

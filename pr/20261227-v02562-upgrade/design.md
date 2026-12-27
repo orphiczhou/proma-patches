@@ -41,8 +41,15 @@
   **apiKey 留空，需用户在 release 渠道设置里粘贴一次**（明文 key 可用，补丁 R11b 对明文同样 trim）。
 - 新增 `assets/restore-release-opencode.cjs`：从 pro 的 channels.json 取 opencode-go-openai 模板
   （id/baseUrl/models 原样，37 个模型），apiKey 置空，写回 `~/.proma/channels.json`；幂等 + 写前备份。
-- 已知取舍（不是 bug）：原版每次启动仍会 purge 该条目（原版红线不可改），被删后重跑本脚本即可；
-  release 自身装了补丁 R，不会再 purge。
+- **追加（同日下午）：补丁 R12 自愈。** 首次部署后渠道又被删，追查发现删除记录在原版的
+  `electron/logs/main.log`（12:20:19「已删除不再支持的渠道: OpenCode Go」）——release dist 自身已放行，
+  但原版与 release 共用 `~/.proma`，原版每读一次配置就把渠道连 apiKey 一起 purge。原版不可改 →
+  release 侧自愈：userData 下快照（含加密 key）+ main.cjs 三钩子（readConfig 补回 / writeConfig 留底 /
+  deleteChannel 清快照）。设计要点：
+  - 快照放 userData 而非 profile：safeStorage 密文绑 userData，放 profile 会被另一 userData 的实例解不开；
+  - 用户主动删渠道必须清快照，否则「删了又回来」；同 id 改 provider 同理视为有意；
+  - 只在 release 自己读配置时补回、不监听文件变化：原版与 release 同时在跑也不会互相触发改写风暴；
+  - heal 成功用 console.warn 落 main.log，下次「渠道又没了」直接看日志就知道是谁删/谁补的。
 
 ## 5. 测试与部署计划
 

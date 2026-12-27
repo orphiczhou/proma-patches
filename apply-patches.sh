@@ -31,6 +31,9 @@
 #   会出现「配置里测试通过、会话里 401 requires an API key」）。
 #   注意 agent-runtime.cjs 是独立打包（会话运行时），R1/R2/R3 必须同时打到它——
 #   只打 main.cjs 会表现为「渠道配置里测试通过，但会话里仍报渠道已停用」。
+#   R12 (v0.26, 2026-12-27): OpenCode Go 渠道自愈——release 与原版共用 ~/.proma，原版每次 readConfig 都会
+#   purge 掉该渠道（连 apiKey）。readConfig 缺失有快照则补回 / writeConfig 在场则更新快照 / deleteChannel 主动删则清快照。
+#   钩子本体 proma-dev-patches.cjs __promaOpenCodeSelfHeal__；开关 PROMA_OPENCODE_SELFHEAL=0。
 #   0.23.62 商业版主动移除了 opencode-go-openai：加载时 purge 直接删存量渠道、buildModel 硬抛停用、
 #   isCommercialChannelAllowed 拉黑、normalizePiApi/candidatePiProviders 无该分支、renderer 供应商下拉也删了。
 #   补丁 R 逐处还原；补丁 S 解除官方渠道 enabled 硬编码 true。
@@ -233,6 +236,7 @@ grep -q 'PROMA_INDEPENDENT_PROFILE' "$TMPDIR/main-patched.cjs" && echo "    (补
 #   五处：normalizePiApi 协议分支（缺了会误判 anthropic-messages）、candidatePiProviders 模型目录、
 #   buildModel 硬抛「渠道已停用」、isCommercialChannelAllowed 黑名单（加载时 purge 会直接删存量渠道）、
 #   renderer 的 nfn 供应商下拉列表（否则 UI 里选不到）。
+#   R12 (v0.26)：OpenCode Go 自愈三钩子（readConfig/writeConfig/deleteChannel），见文件头 R12 说明。
 # 补丁 S (v0.21)：Proma 官方渠道可关闭 —— updateChannel 原硬编码 enabled:true，UI 开关点了会被改回。
 #   设 PROMA_SKIP_S_OFFICIAL=1 可跳过此补丁。
 echo "  补丁 R/S: 恢复 OpenCode Go + 官方渠道可关闭..."

@@ -1928,6 +1928,78 @@ global.__proma_botSessionGuidance__ = function () {
   } catch (_) { return ''; }
 };
 
+// ============================================================
+// 补丁 R12 (v0.26, 2026-12-27): OpenCode Go 渠道自愈（release 与原版共用 ~/.proma profile）
+//
+// 根因：原版（无补丁 R）每次 readConfig 都把 opencode-go-openai 从 channels.json purge 掉（连 apiKey）。
+//   release 与原版共用 profile，原版一开/一读配置，release 的 OpenCode Go 就没了——
+//   实锤：原版 electron/logs/main.log「[渠道管理] 已删除不再支持的渠道: OpenCode Go」(2026-12-27 12:20:19)。
+// 做法：本实例 userData 下维护一份快照（含加密 apiKey——safeStorage 密文绑 userData，放 profile 目录
+//   会被另一 userData 的实例解不开），main.cjs 三处钩子（patch-opencode-and-official.cjs R12a/b/c）：
+//     readConfig    → 渠道缺失且有快照 → 补回并落盘（heal）
+//     writeConfig   → 渠道在场 → 更新快照（capture；用户填完 key 立即留底）
+//     deleteChannel → 用户主动删 → 删快照（forget；不再复活）
+//   快照里的渠道 id 仍在 config 但 provider 已改 → 视为用户有意改型，删快照不复活。
+// 开关：PROMA_OPENCODE_SELFHEAL=0 → 三个钩子全部 no-op。
+// 冒烟：assets/smoke-opencode-selfheal.cjs
+// ============================================================
+global.__promaOpenCodeSelfHeal__ = (function () {
+  const PROVIDER = "opencode-go-openai";
+  const FILE = "proma-opencode-go-channel.snapshot.json";
+  const enabled = () => process.env.PROMA_OPENCODE_SELFHEAL !== "0";
+  function snapshotPath() {
+    try {
+      const dir = require("electron").app.getPath("userData");
+      return dir ? require("path").join(dir, FILE) : null;
+    } catch (_) { return null; }
+  }
+  function readSnap(p) {
+    try { return JSON.parse(require("fs").readFileSync(p, "utf-8")); } catch (_) { return null; }
+  }
+  function removeSnap(p) { try { require("fs").unlinkSync(p); } catch (_) { /* 已不存在 */ } }
+  function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  // capture(channels)：渠道在场 → 快照与当前不同才写（避免每次写配置都落盘）
+  function capture(channels) {
+    if (!enabled()) return false;
+    const p = snapshotPath();
+    const ch = Array.isArray(channels) ? channels.find((c) => c && c.provider === PROVIDER) : null;
+    if (!p || !ch) return false;
+    try {
+      if (!same(readSnap(p), ch)) require("fs").writeFileSync(p, JSON.stringify(ch, null, 2), "utf-8");
+      return true;
+    } catch (e) {
+      log("opencode self-heal capture failed: " + (e && e.message ? e.message : String(e)));
+      return false;
+    }
+  }
+  // heal(channels)：返回 { channels, healed }；healed=true 时调用方负责落盘
+  function heal(channels) {
+    const list = Array.isArray(channels) ? channels : [];
+    if (!enabled()) return { channels: list, healed: false };
+    const p = snapshotPath();
+    if (!p) return { channels: list, healed: false };
+    if (list.some((c) => c && c.provider === PROVIDER)) { capture(list); return { channels: list, healed: false }; }
+    const snap = readSnap(p);
+    if (!snap || snap.provider !== PROVIDER || typeof snap.id !== "string") return { channels: list, healed: false };
+    if (list.some((c) => c && c.id === snap.id)) {
+      // 同一个渠道对象还在，只是 provider 被用户改走 → 不复活旧快照
+      removeSnap(p);
+      return { channels: list, healed: false };
+    }
+    return { channels: [...list, snap], healed: true };
+  }
+  // forget(removed)：用户主动删除 → 删快照
+  function forget(removed) {
+    if (!enabled() || !removed || removed.provider !== PROVIDER) return false;
+    const p = snapshotPath();
+    if (!p) return false;
+    const snap = readSnap(p);
+    if (snap && snap.id === removed.id) { removeSnap(p); return true; }
+    return false;
+  }
+  return { PROVIDER, capture, heal, forget };
+})();
+
 // ---- 启动外部 MCP HTTP bridge ----
 createExternalHttpBridge();
 

@@ -93,6 +93,9 @@
 | renderer 默认地址表 `moe` 空串 | 表单地址空白 | R9 |
 | renderer 表单 `baseUrl` 初始化不回退 | 已存空地址渠道持续失效 | R10 |
 | `decryptKey` 不 trim | **API Key 前导空格** → 会话 401 | R11a/R11b |
+| **原版与 release 共用 `~/.proma`**：原版（无补丁 R）每次 readConfig 都 purge 掉 OpenCode Go（**连 apiKey**） | 「一打开 release 渠道就没了」（实锤在原版 `electron/logs/main.log`） | **R12a/b/c 自愈**（见下） |
+
+**补丁 R12 — OpenCode Go 渠道自愈（v0.26，2026-12-27）**：release 侧在本实例 userData 下维护一份快照（含加密 apiKey——safeStorage 密文绑 userData，放 profile 目录会被另一 userData 的实例解不开），main.cjs 三处钩子：`readConfig` 渠道缺失且有快照 → 补回并落盘（heal）；`writeConfig` 渠道在场 → 更新快照（capture，用户填完 key 立即留底）；`deleteChannel` 用户主动删 → 删快照（forget，不再复活）。同 id 渠道被用户改成别的 provider → 删快照不复活。钩子本体 `proma-dev-patches.cjs` 的 `__promaOpenCodeSelfHeal__`，开关 `PROMA_OPENCODE_SELFHEAL=0`，冒烟 `assets/smoke-opencode-selfheal.cjs`（30 项）。首次引导用 `assets/restore-release-opencode.cjs` 补条目（key 留空，需在 release 渠道设置里粘一次）。端到端实测：隔离 verify 实例启动捕获 → 模拟原版 purge → 重启后渠道 + key 自动补回。
 
 **关键认知**：
 - `dist/agent-runtime.cjs` 是**独立打包**（utility 进程，会话真正构建模型的地方），与 `main.cjs` 各有一份 `buildModel`。**R1/R2/R3 必须两个文件都打**，否则「配置页测试通、会话报停用」。

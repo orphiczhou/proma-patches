@@ -3,10 +3,13 @@
 /**
  * restore-release-opencode.cjs — 把 OpenCode Go 渠道条目恢复进 ~/.proma/channels.json（release 实例用）。
  *
- * 背景：release 与原版共用 ~/.proma profile。原版（无补丁 R）每次启动都会因
+ * 背景：release 与原版共用 ~/.proma profile。原版（无补丁 R）每次 readConfig 都会因
  * isCommercialChannelAllowed 黑名单把 opencode-go-openai 渠道从磁盘 purge 掉（上游行为，
- * 绝不改原版）。release 装了补丁 R 后不会再 purge，但用户每次开过原版之后，
- * release 的 OpenCode 渠道就需要重打本脚本补条目。
+ * 绝不改原版）——2026-12-27 实锤：原版 electron/logs/main.log「已删除不再支持的渠道: OpenCode Go」。
+ *
+ * 本脚本是「首次引导」：被原版删到连快照都没有时，用它把渠道条目补回 channels.json。
+ * 之后由补丁 R12 自愈（release 侧 readConfig/writeConfig/deleteChannel 三钩子 + userData 快照）接管，
+ * 不必反复跑本脚本。
  *
  * 渠道字段模板来自 ~/.proma-pro/channels.json 的 opencode-go-openai 条目（用户 2026-12-09 配置）。
  * ⚠️ apiKey 不拷贝：渠道密钥是各实例 userData 的 safeStorage 密文，跨 profile 解不开
@@ -59,4 +62,5 @@ fs.writeFileSync(releaseChannelsPath, JSON.stringify(release, null, 2), "utf8");
 console.log(`✓ 已恢复 OpenCode Go 渠道（id=${entry.id.slice(0, 8)}，${(entry.models || []).length} 个模型，apiKey 留空）`);
 console.log(`  备份: ${backupPath}`);
 console.log(`  ⚠ apiKey 需要在 release 渠道设置里粘贴一次（safeStorage 密文绑实例 userData，不能跨 profile 拷）`);
-console.log(`  ⚠ 原版（无补丁 R）每次启动仍会 purge 此条目；被删后重跑本脚本即可`);
+console.log(`  ⚠ 原版（无补丁 R）每次读配置仍会 purge 此条目；release 重启后由补丁 R12 从快照自动补回，`);
+console.log(`    快照也没有时才需要重跑本脚本`);
