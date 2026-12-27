@@ -5,7 +5,7 @@
 
 ## 一句话结论
 
-两个实例已跑在 0.25.62 + 全部补丁上；「一打开 release OpenCode Go 就没了」的真凶是**原版**（共用 profile，每读配置即 purge），已用 release 侧自愈（R12）治本，用户重启并填 key 后快照已落、渠道稳定。
+两个实例已跑在 0.25.62 + 全部补丁上；「一打开 release OpenCode Go 就没了」的真凶是**原版**（共用 profile，每读配置即 purge），已用 release 侧自愈（R12）治本，用户重启并填 key 后快照已落、渠道稳定。**三个提交已推到 GitHub**（远端 `release-0.13.16-hardening` = `e0c3cbd`，`ls-remote` 核对）——前三次 push 其实都失败了，见下表最后一行。
 
 ## 这次做对的事（值得沿用）
 
@@ -28,7 +28,7 @@
 | **杀验证进程按路径** | 按 `*electron-verify*` 过滤只杀到子进程，主进程还在 | 主进程命令行里没有 userData 名 | 用 `Start-Process -PassThru` 记 PID 精确杀；**绝不能按路径杀 `Proma-blue`**（会连 release 宿主一起杀，当前会话就跑在里面） |
 | **管道吞退出码** | `cmd | grep ...; echo $?` 永远是 0 | `$?` 是 grep 的 | 验证退出码用子 shell `( ...; echo $? )`，不要接管道 |
 | **`MemoryUpdate add` 插错位置** | R12 条目插进了另一个条目的续行中间 | `add` 默认按主题/位置推断 | 用 `after` 指定锚条目；写后回读检查 |
-| **push 超时** | `git push` 60s 超时，本地 ahead 2 | 网络慢 | `GIT_TERMINAL_PROMPT=0 timeout 45 git push -q`，事后 `git status -sb` 核对 ahead/behind |
+| **push「成功」是假的** | `git push ... \| tail -3; echo $?` 打印 `exit=0`，但本地一直 `ahead`，远端停在 `b984245`——**连续三次都没推上去** | 两层：① `$?` 是管道末 `tail` 的退出码，不是 git 的；② 真实失败是 GitHub 返回 `401 + www-authenticate`，git 转去调 `git-credential-manager`（`credential.helper=manager`）弹交互式登录窗口，无人值守 shell 里一直挂到超时 | 判断 push 是否成功**只认独立证据**：`git ls-remote --heads origin <branch>` 对比 `git rev-parse HEAD`，或 `git status -sb` 不再 ahead。退出码用 `${PIPESTATUS[0]}`。写入凭据不能靠 GCM 交互：用环境里已有的令牌单次认证 `git -c credential.helper= -c "http.extraHeader=Authorization: Basic $(printf 'x-access-token:%s' "$GH_TOKEN" \| base64 -w0)" push`（令牌只走环境变量，不写盘 / 不进命令行）。注意 GitHub MCP 的 `Bad credentials` 是它自己的配置问题，与环境令牌是否有效无关，别混为一谈 |
 
 ## 仍然成立的约束（这次再次踩到的）
 
@@ -45,4 +45,5 @@
 4. 试部署到临时目录 → 0 失败 → 冒烟全绿（含渲染层抽取段）。
 5. 备份 profile + live dist → `--rebuild`（**前台跑**，或确认后台宿主不破坏 `sort` 等 coreutils）→ 两处 dist md5 一致 → `node --check`。
 6. 真机：bridge `get_instance_info` 看实例名；日志里 grep 补丁标记。
-7. 档案：`pr/<date>-<topic>/design.md + results.md`、`PATCHES.md`、`CHANGELOG.md`、`pr/INDEX.md`、项目 `AGENTS.md` 基线行、记忆主题文件。
+7. 档案：`pr/<date>-<topic>/design.md + results.md + retro.md`、`PATCHES.md`、`CHANGELOG.md`、`pr/INDEX.md`、项目 `AGENTS.md` 基线行、记忆主题文件。
+8. **push 完用 `ls-remote` 核对远端 HEAD**，不信任管道后的 `$?`（本 PR 在这一步上连错三次）。
