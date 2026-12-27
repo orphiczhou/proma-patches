@@ -7,6 +7,29 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), adheres to [Sem
 
 ---
 
+## [升级 0.25.62] - 2026-12-27 — R/S/T/V/W 锚点适配 + release OpenCode 渠道恢复
+
+> `apply-patches.sh` v0.26。档案：`pr/20261227-v02562-upgrade/`。同会话自检（全量锚点重derive + 冒烟 + 真机 bridge 验证）。
+
+### 变更
+
+- 原版跟进 **0.25.62**（app.asar 打包），release / pro 两实例 `--rebuild` 重建；R/S **19 处**、V **23 处**（main 16 + BotWindow 7）、T **4 处**、W **2 处**全部命中，0 失败。
+- 新一批压缩变量改名（S1 `id2→id3`、R10 `Aoe→Doe`、S2a `is→rs`、T1 `sne→fne`、T2 `DC→BC`、T4 `tQe/Bn→gQe/Vn`、V 锚点表 `identity3→identity4`/`id2→id3`、BotWindow `So/pn/js/vr/hn→pi/qn/Ls/zr/Fn` 与渠道变量 `a→o`）全部走多版本候选，对 0.23.62/0.25.6 仍幂等；V 锚点表双版本（`bot-channel-anchors-0256.json` / `-02562.json`）由脚本按 main.cjs 特征自动选表。
+- **`version_ge` 改纯 bash 比较**：PowerShell 宿主的后台环境里 `sort -V` 会解析到 `System32\sort.exe`（无 `-V`），导致 `0.25.62 < 0.25` 误判、补丁 V/W 被静默跳过（实战踩出，U 的 7 处失败暴露）。部署脚本的版本门控不再依赖外部排序工具。
+- 新增 `assets/restore-release-opencode.cjs`：原版 0.25.62 每次启动会 purge `~/.proma` 里的 OpenCode Go 渠道（release 与原版共用 profile）；本脚本从 pro profile 取模板重写条目（apiKey 留空，需在 release 渠道设置里粘一次 key）。
+
+### 兼容性
+
+- P/Q/B/E/I/J/K/L/3/W 锚点在 0.25.62 原样命中；补丁 U 继续退役（原生跨渠道委派仍在）；zod 仍由 `assets/vendor/zod@4.4.3` 补入。
+- 冒烟：`smoke-bot-channel-unlock.cjs` 54 项（渲染层抽取段按 `Fn` 判版本用 `pi/qn/Ls/zr` 导出别名）、W 57 项、W2 31 项全绿；两实例 dist 四个关键文件 md5 一致；真机 bridge `instance=pro` / `instance=verify` 均响应。
+
+### 需要知道的风险
+
+- 原版每次启动仍会 purge release 共享 profile 里的 OpenCode Go 渠道条目——被删后重跑 `restore-release-opencode.cjs` 即可；release 自身（补丁 R）不会再 purge。
+- V12「同渠道切模型后切回上一模型」的真机点选验证仍待确认（0.25.6 时代遗留项）。
+
+---
+
 ## [移除树形体系 + TAO watcher] - 2026-12-16 — tree harness 彻底下线
 
 > 用户指示（转述）：TAO watcher 和相关的 tree 这些都去掉，目前看没什么意义，从 pro patch 里一并终结掉，tree harness 这块没有意义。

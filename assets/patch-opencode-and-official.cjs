@@ -282,6 +282,11 @@ if (skipS) {
         from: '    // 官方渠道始终可用：即使旧客户端或异常调用请求关闭，也保持启用。\n    enabled: id2 === PROMA_OFFICIAL_CHANNEL_ID ? true : input.enabled ?? existing.enabled,',
         to: '    // [补丁 S] 官方渠道可关闭：与其它渠道一致，尊重前端传入的 enabled。\n    enabled: input.enabled ?? existing.enabled,',
       },
+      {
+        tag: "0.25.62",
+        from: '    // 官方渠道始终可用：即使旧客户端或异常调用请求关闭，也保持启用。\n    enabled: id3 === PROMA_OFFICIAL_CHANNEL_ID ? true : input.enabled ?? existing.enabled,',
+        to: '    // [补丁 S] 官方渠道可关闭：与其它渠道一致，尊重前端传入的 enabled。\n    enabled: input.enabled ?? existing.enabled,',
+      },
     ],
     { marker: "[补丁 S] 官方渠道可关闭" }
   );
@@ -366,6 +371,12 @@ if (!rendererDir || !fs.existsSync(rendererDir)) {
           to: '[f,h]=m.useState((e==null?void 0:e.baseUrl)||Aoe[(e==null?void 0:e.provider)??"anthropic"]||Aoe.anthropic)',
           marker: 'Aoe[(e==null?void 0:e.provider)??"anthropic"]',
         },
+        {
+          tag: "0.25.62",
+          from: '[f,h]=m.useState((e==null?void 0:e.baseUrl)??Doe.anthropic)',
+          to: '[f,h]=m.useState((e==null?void 0:e.baseUrl)||Doe[(e==null?void 0:e.provider)??"anthropic"]||Doe.anthropic)',
+          marker: 'Doe[(e==null?void 0:e.provider)??"anthropic"]',
+        },
       ],
     },
   ];
@@ -387,6 +398,12 @@ if (!rendererDir || !fs.existsSync(rendererDir)) {
             from: "const i=e.id===is,s=i||e.enabled,o=i?e.agentModels??e.models:e.models",
             to: "const i=e.id===is,s=e.enabled,o=i?e.agentModels??e.models:e.models",
             marker: "const i=e.id===is,s=e.enabled,",
+          },
+          {
+            tag: "0.25.62",
+            from: "const i=e.id===rs,s=i||e.enabled,o=i?e.agentModels??e.models:e.models",
+            to: "const i=e.id===rs,s=e.enabled,o=i?e.agentModels??e.models:e.models",
+            marker: "const i=e.id===rs,s=e.enabled,",
           },
         ],
       },

@@ -1,5 +1,9 @@
 #!/bin/bash
-# Proma 会话管理补丁 — 一键安装脚本 (v0.25)
+# Proma 会话管理补丁 — 一键安装脚本 (v0.26)
+# v0.26 (2026-12-27): 适配商业版 0.25.62 升级 —— R/S/T/V 锚点多版本候选（S1 id3、R10 Doe、S2a rs、
+#   T1 fne、T2 BC、T4 gQe/Vn；V 锚点表双版本 0256/02562 自动选，BotWindow W1-W6 双候选）；
+#   version_ge 改纯 bash 比较 —— PowerShell 宿主的后台环境里 sort 会解析到 System32\sort.exe（无 -V），
+#   导致 0.25.62 < 0.25 误判、补丁 V/W 被静默跳过（实战踩坑，详见 pr/20261227-v02562-upgrade/）。
 # v0.25 (2026-12-15): 补丁 W —— Bot 会话指挥（session / remote-session 工具注入 Bot 的 pi 会话 + 建会话限速 + 提示词指引）
 # v0.24 (2026-12-15): 适配商业版 0.25.6 升级 —— 补丁 R/S/T 三个脚本的 6 个改名锚点改成「新旧双版本候选」
 #   （S1 id→id2、R10 moe→Aoe、S2a cs→is、T1 Ute→sne、T2 LC→DC、T4 SWe→tQe），对 0.23.62 仍幂等可用；
@@ -43,7 +47,7 @@ TMPDIR="/tmp/proma-patch-$$"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 echo "============================================"
-echo " Proma 会话管理补丁 — 一键安装 (v0.25)"
+echo " Proma 会话管理补丁 — 一键安装 (v0.26)"
 echo " 源: $PROMA_SRC"
 echo " 目标: $PROMA_DEV"
 echo "============================================"
@@ -123,7 +127,15 @@ echo "  已提取到 $TMPDIR/main-patched.cjs"
 APP_VERSION=$(grep -o '"version": "[0-9.]*"' "$TMPDIR/app/package.json" 2>/dev/null | head -1 | grep -o '[0-9.]*' || echo "0")
 echo "  目标版本: $APP_VERSION"
 # version_ge A B → A ≥ B（取不到版本时按 "0" 处理：U 照打、V 跳过）
-version_ge() { [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -1)" = "$2" ]; }
+# v0.26：不再用 sort -V —— PowerShell 宿主的后台环境里 sort 会解析到 System32\sort.exe（无 -V、
+#   输出不同），导致 0.25.62 < 0.25 误判、V/W 静默跳过（2026-12-27 实战踩坑）。改纯 bash 逐段比较。
+version_ge() {
+  local a="$1" b="$2" IFS=.
+  read -r a1 a2 a3 _ <<< "$a.0.0"; read -r b1 b2 b3 _ <<< "$b.0.0"
+  if [ "$a1" -ne "$b1" ]; then [ "$a1" -gt "$b1" ]; return; fi
+  if [ "$a2" -ne "$b2" ]; then [ "$a2" -gt "$b2" ]; return; fi
+  [ "$a3" -ge "$b3" ]
+}
 # 审计 M-C：版本取不到时原先按 "0" 处理 → 补丁 V 会被「跳过」而不是终止，绕过了「V 失败即终止」。
 #   版本未知 = 锚点是否匹配未知，一律终止（此时实例目录是步骤 1 重建出的未打补丁原版，勿启动）。
 if [ "$APP_VERSION" = "0" ]; then
@@ -310,7 +322,7 @@ else
     && echo "    (补丁 U 已打)" || echo "    (补丁 U 未完全匹配，见上方明细!!!)"
 fi
 
-echo "  补丁处理完成（v0.25 保留 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q/补丁R/补丁S/补丁T；补丁 V $PATCH_V_STATUS；补丁 W $PATCH_W_STATUS；补丁 U 在 ≥0.25 退役、<0.25 仍打；A/C/D/F/G/H 已废弃）"
+echo "  补丁处理完成（v0.26 保留 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q/补丁R/补丁S/补丁T；补丁 V $PATCH_V_STATUS；补丁 W $PATCH_W_STATUS；补丁 U 在 ≥0.25 退役、<0.25 仍打；A/C/D/F/G/H 已废弃）"
 
 # 补丁 3: 托盘图标颜色化（v0.17 重新实现 — 用户要实例颜色对应；上游 iconTemplate.png 是 macOS Template 单色，Windows 渲染黑）
 #   按 PROMA_INSTANCE_NAME 映射 proma-logos 彩色 png（dev=白/pro=绿/release=蓝），Electron Tray 自动缩放
@@ -459,7 +471,7 @@ if [ "$PATCH_V_STATUS" = "失败" ]; then
   echo " !!! 补丁 V（BOT 渠道解绑）失败，Bot 仍只能用官方渠道 —— 回看上方明细 !!!"
 fi
 echo "============================================"
-echo " 安装完成！(v0.25, 保留 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q + 补丁 R/S/T/V/W, 废弃 A/C/D/F/G/H（上游 v0.23.62 移除 claude 运行时，pi 全覆盖）；补丁 U 在 ≥0.25 退役)"
+echo " 安装完成！(v0.26, 保留 B/E/I/J/K/补丁3/补丁L/补丁P/补丁Q + 补丁 R/S/T/V/W, 废弃 A/C/D/F/G/H（上游 v0.23.62 移除 claude 运行时，pi 全覆盖）；补丁 U 在 ≥0.25 退役）"
 echo ""
 echo " 启动方式（单目录多实例，每个实例独立 exe + 颜色图标）:"
 echo "   Dev:     双击 start-dev.bat     → Proma-white.exe  (白)"

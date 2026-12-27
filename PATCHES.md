@@ -1,7 +1,7 @@
 # 补丁清单（权威）
 
-> 基线：Proma 商业版 **0.25.6**（2026-12-15 升级；0.23.62 的补丁 R/S/T 已做成双版本锚点兼容）。最后核验：2026-12-15。
-> 执行入口：`apply-patches.sh`（当前 v0.25）。本文档与脚本实际行为逐条对齐。
+> 基线：Proma 商业版 **0.25.62**（2026-12-27 升级；0.23.62 / 0.25.6 的补丁 R/S/T/V 已做多版本候选兼容）。最后核验：2026-12-27。
+> 执行入口：`apply-patches.sh`（当前 v0.26）。本文档与脚本实际行为逐条对齐。
 
 ---
 
@@ -71,6 +71,7 @@
 这一组解决三个用户可见问题。全部为**独立脚本**、幂等、锚点唯一才动手。
 
 > **0.25.6 锚点适配（v0.24）**：40 个锚点中 26 个原样存活；6 个因压缩变量改名（S1 `id→id2`、R10 `moe→Aoe`、S2a `cs→is`、T1 `Ute→sne`、T2 `LC→DC`、T4 `SWe→tQe`/`In→Bn`）改为**双版本候选**；补丁 U 的 7 个因上游原生实现而退役。
+> **0.25.62 锚点适配（v0.26，2026-12-27）**：又一批压缩变量改名（S1 `id2→id3`、R10 `Aoe→Doe`、S2a `is→rs`、T1 `sne→fne`、T2 `DC→BC`、T4 `tQe/Bn→gQe/Vn`、V 锚点表 `identity3→identity4`/`id2→id3`、BotWindow `So/pn/js/vr/hn→pi/qn/Ls/zr/Fn` 与渠道变量 `a→o`）全部改为多版本候选；V 锚点表双版本（`bot-channel-anchors-0256.json` / `-02562.json`，脚本按 main.cjs 特征自动选表）；`version_ge` 改纯 bash 比较（PowerShell 宿主后台 `sort` 解析到 System32 `sort.exe` 导致版本误判 → V/W 静默跳过，已修复）。P/Q/B/E/I/J/K/L/3/W 锚点原样命中。
 > **新增的上游行为**：0.25.6 的 `REMOVED_VOLCENGINE_PLAN_PROVIDERS` 会在加载时直接删除 doubao / ark-coding-plan 存量渠道（上游行为，与补丁无关）。
 
 ### 补丁 R — 恢复 OpenCode Go 渠道（19 处中的 16 处）
@@ -310,12 +311,12 @@ node assets/patch-opencode-and-official.cjs <main.cjs> [renderer-assets-dir] [ag
 node assets/patch-delegated-child-visibility.cjs <renderer-assets-dir>
 #   PROMA_SKIP_T=1  跳过
 
-# 补丁 W（2 处 main.cjs；工具本体在 proma-dev-patches.cjs；锚点针对 0.25.6）
+# 补丁 W（2 处 main.cjs；工具本体在 proma-dev-patches.cjs；锚点 0.25.6/0.25.62 通用）
 node assets/patch-bot-session-tools.cjs <main.cjs>
 #   运行时冒烟：node assets/smoke-bot-session-tools.cjs <proma-dev-patches.cjs> [<main.cjs>]（42 项）
 #   运行时开关：PROMA_BOT_SESSION_TOOLS=0 → Bot 回到上游工具集
 
-# 补丁 V（23 处：main.cjs 16 + renderer BotWindow 7；锚点针对 0.25.6）
+# 补丁 V（23 处：main.cjs 16 + renderer BotWindow 7；锚点表 0256/02562 双版本自动选）
 node assets/patch-bot-channel-unlock.cjs <main.cjs> <renderer-assets-dir>
 #   锚点表：assets/bot-channel-anchors-0256.json（gen-bot-anchors.cjs 生成）
 #   运行时冒烟：node assets/smoke-bot-channel-unlock.cjs <main.cjs> [<BotWindow-*.js>]

@@ -96,6 +96,12 @@ const PATCHES = [
         to: "function sne(e){return!!e.parentSessionId}",
         marker: "function sne(e){return!!e.parentSessionId}",
       },
+      {
+        tag: "0.25.62",
+        from: "function fne(e){return!!e.parentSessionId&&!!e.sourceDelegationId}",
+        to: "function fne(e){return!!e.parentSessionId}",
+        marker: "function fne(e){return!!e.parentSessionId}",
+      },
     ],
   },
   {
@@ -113,6 +119,12 @@ const PATCHES = [
         to: "function DC(e,t){return e.filter(n=>n.parentSessionId===t)}",
         marker: "function DC(e,t){return e.filter(n=>n.parentSessionId===t)}",
       },
+      {
+        tag: "0.25.62",
+        from: "function BC(e,t){return e.filter(n=>n.parentSessionId===t&&!!n.sourceDelegationId)}",
+        to: "function BC(e,t){return e.filter(n=>n.parentSessionId===t)}",
+        marker: "function BC(e,t){return e.filter(n=>n.parentSessionId===t)}",
+      },
     ],
   },
   {
@@ -128,6 +140,12 @@ const PATCHES = [
         tag: "0.25.6",
         from: "const tQe=De(e=>new Set(e(Bn).filter(t=>!!t.sourceDelegationId).map(t=>t.id))",
         to: "const tQe=De(e=>new Set(e(Bn).filter(t=>!!t.parentSessionId).map(t=>t.id))",
+        marker: "filter(t=>!!t.parentSessionId).map(t=>t.id)",
+      },
+      {
+        tag: "0.25.62",
+        from: "const gQe=De(e=>new Set(e(Vn).filter(t=>!!t.sourceDelegationId).map(t=>t.id))",
+        to: "const gQe=De(e=>new Set(e(Vn).filter(t=>!!t.parentSessionId).map(t=>t.id))",
         marker: "filter(t=>!!t.parentSessionId).map(t=>t.id)",
       },
     ],

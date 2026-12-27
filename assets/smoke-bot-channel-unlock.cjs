@@ -86,7 +86,7 @@ t("V7 safeFetch 校验保持 fail-closed（未被放宽）", once("if (target.or
 t("V9a runBotChat 门禁", once("if (__promaIsBotBypassRoute(route)) {\n    assertCurrent();\n    return run2(route);\n  }"));
 t("V9b authorizeReport 门禁", once("!__promaIsBotBypassRoute(route) && \"blocked\" in await mainBotService.chatAccess(owner, bot)) throw new Error("));
 t("V9c routines.execute 门禁", once("let blocked;\n      try {\n        if (!__promaIsBotBypassRoute(route)) {"));
-t("V9d taskAction 门禁", once("!__promaIsBotBypassRoute(tasks.modelRoute(owner, bot, id2))"));
+t("V9d taskAction 门禁", once("!__promaIsBotBypassRoute(tasks.modelRoute(owner, bot, id2))") || once("!__promaIsBotBypassRoute(tasks.modelRoute(owner, bot, id3))"));
 t("V9e quota 门禁", once("} else if (!__promaIsBotBypassRoute(route) && await quota.blocked(ownerId, botId)) {"));
 t("V10 sameBotModelRoute 用户渠道分支", once("if (__promaIsBotChannelRoute(a) || __promaIsBotChannelRoute(b))"));
 t("登录门禁未动（Bot 仍要求登录）", once('if (!getAuthState().isAuthenticated) throw new Error("\\u8BF7\\u5148\\u767B\\u5F55 Proma\\uFF0C\\u518D\\u6253\\u5F00 Bot\\u3002");'));
@@ -108,7 +108,10 @@ if (bwPath) {
   // 前置：补丁必须已打，否则下面的行为断言没有意义
   t("前置：W3 已打", has("if(s&&s.provider)return s.models.length?{provider:s.provider,channelId:s.id,modelId:s.models[0].id}:void 0;"));
   const mod = { exports: {} };
-  new Function("module", cutB('const hn="gpt-6.3-astra";', "function Ao(t,s){") + "\nmodule.exports={So,pn,js,vr};")(mod);
+  // v0.26：0.25.6 函数名 So/pn/js/vr（hn），0.25.62 改名 pi/qn/Ls/zr（Fn）——按实际命中选抽取段与导出名。
+  const is062 = b.includes('const Fn="gpt-6.3-astra";');
+  const seg = is062 ? cutB('const Fn="gpt-6.3-astra";', "function gi(t,s){") : cutB('const hn="gpt-6.3-astra";', "function Ao(t,s){");
+  new Function("module", seg + (is062 ? "\nmodule.exports={So:pi,pn:qn,js:Ls,vr:zr};" : "\nmodule.exports={So,pn,js,vr};"))(mod);
   const R = mod.exports;
   const userCh = { id: "oc", name: "OpenCode Go", provider: "opencode-go-openai", models: [{ id: "m1", name: "M1" }, { id: "m2", name: "M2" }] };
   const codexCh = { id: "cx", name: "Codex", models: [{ id: "gpt-6.3-astra", name: "Astra", fast: true }] };
@@ -127,9 +130,10 @@ if (bwPath) {
   t("js：codex fast 但模型不支持 fast → 不可用（上游行为）", !R.js(state, { provider: "openai-codex", channelId: "oc2", modelId: "gpt-plain", speed: "fast" }));
   t("vr：用户渠道不显示速度后缀", R.vr(state, ur("m1")) === "M1", JSON.stringify(R.vr(state, ur("m1"))));
   t("vr：codex 仍显示 · 快速/标准", R.vr(state, { provider: "openai-codex", channelId: "cx", modelId: "gpt-6.3-astra", speed: "fast" }) === "Astra · 快速");
-  t("W4 onClick：用户渠道报真实 provider（不带 speed）", has('d=m=>a.provider&&a.provider!=="openai-codex"?r({provider:a.provider,channelId:a.id,modelId:c.id}):'));
-  t("W5 选中态按 provider+channelId+modelId", has("const __pua=!!a.provider&&a.provider!==\"openai-codex\";const l=__pua?"));
-  t("W6 分组标题不误标 ChatGPT (Codex)", has('children:[a.provider&&a.provider!=="openai-codex"?"": "ChatGPT (Codex) · ",a.name]'));
+  const hasAny = (arr) => arr.some((x) => b.split(x).length - 1 >= 1);
+  t("W4 onClick：用户渠道报真实 provider（不带 speed）", hasAny(['d=m=>a.provider&&a.provider!=="openai-codex"?r({provider:a.provider,channelId:a.id,modelId:c.id}):', 'd=m=>o.provider&&o.provider!=="openai-codex"?r({provider:o.provider,channelId:o.id,modelId:c.id}):']));
+  t("W5 选中态按 provider+channelId+modelId", hasAny(["const __pua=!!a.provider&&a.provider!==\"openai-codex\";const l=__pua?", "const __pua=!!o.provider&&o.provider!==\"openai-codex\";const l=__pua?"]));
+  t("W6 分组标题不误标 ChatGPT (Codex)", hasAny(['children:[a.provider&&a.provider!=="openai-codex"?"": "ChatGPT (Codex) · ",a.name]', 'children:[o.provider&&o.provider!=="openai-codex"?"": "ChatGPT (Codex) · ",o.name]']));
   t("W7 底部订阅提示按需显示", has('t.channels.some(function(x){return!x.provider||x.provider==="openai-codex"})&&e.jsx("p",{children:"Codex 使用 ChatGPT 订阅，云工具另计费。"})'));
 }
 

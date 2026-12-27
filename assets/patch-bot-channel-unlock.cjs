@@ -24,7 +24,9 @@
  *
  * 用法：node patch-bot-channel-unlock.cjs <main.cjs> [renderer-assets-dir]
  * 规范：锚点唯一才动手（不唯一报错退出、不静默）；幂等（marker 已在即跳过）；改完必 node --check。
- * 锚点来源：bot-channel-anchors-0256.json（由 gen-bot-anchors.cjs 从 0.25.6 原版 main.cjs 逐字节抽取）。
+ * 锚点来源：bot-channel-anchors-0256.json（0.25.6）/ bot-channel-anchors-02562.json（0.25.62，
+ *   均由 gen-bot-anchors.cjs 从原版 main.cjs 逐字节抽取）；脚本按 main.cjs 特征自动选表，
+ *   V9d 的 taskRouteArg（id2/id3）随表派生。
  */
 
 const fs = require("fs");
@@ -37,7 +39,26 @@ if (!mainPath) {
   process.exit(2);
 }
 
-const A = JSON.parse(fs.readFileSync(path.join(__dirname, "bot-channel-anchors-0256.json"), "utf-8"));
+const _mainRaw = fs.readFileSync(mainPath, "utf-8");
+// v0.26 (2026-12-27)：适配 0.25.62 —— V6 的 identity3→identity4、V9d 的 id2→id3。
+//   锚点 JSON 双版本：先按 main.cjs 特征选 02562 / 0256，选不出（都不是 1 次命中）再报错。
+function loadAnchors() {
+  const cands = [
+    { ver: "02562", probe: "identity4.revision, assertActive2, safeFetch);" },
+    { ver: "0256", probe: "identity3.revision, assertActive2, safeFetch);" },
+  ];
+  for (const c of cands) {
+    const p = path.join(__dirname, `bot-channel-anchors-${c.ver}.json`);
+    if (!fs.existsSync(p) || !_mainRaw.includes(c.probe)) continue;
+    const A = JSON.parse(fs.readFileSync(p, "utf-8"));
+    if (_mainRaw.split(A.V6).length - 1 === 1) {
+      console.log(`  锚点表: bot-channel-anchors-${c.ver}.json`);
+      return { A, taskRouteArg: c.ver === "02562" ? "id3" : "id2" };
+    }
+  }
+  throw new Error("无匹配的锚点表（main.cjs 既不像 0.25.6 也不像 0.25.62？先跑 gen-bot-anchors.cjs 生成对应版本锚点）");
+}
+const { A, taskRouteArg } = loadAnchors();
 
 let failures = 0;
 let applied = 0;
@@ -59,6 +80,26 @@ function patchIdem(label, text, from, to, marker) {
   console.log(`  ✓ ${label}`);
   applied += 1;
   return text.replace(from, () => to);
+}
+
+/** 多候选幂等替换（v0.26）：任意候选 marker 已在 → 跳过；否则逐个试 from，唯一命中才动手。 */
+function patchIdemCands(label, text, cands, marker) {
+  if (marker && cands.some((c) => c.marker && text.includes(c.marker))) {
+    console.log(`  · ${label}：已打过，跳过`);
+    skipped += 1;
+    return text;
+  }
+  for (const c of cands) {
+    const count = text.split(c.from).length - 1;
+    if (count === 1) {
+      console.log(`  ✓ ${label} [${c.tag}]`);
+      applied += 1;
+      return text.replace(c.from, () => c.to);
+    }
+  }
+  console.log(`  ✗ ${label}：所有版本候选锚点均未唯一命中，未修改`);
+  failures += 1;
+  return text;
 }
 
 /* ------------------------------------------------------------------ */
@@ -155,7 +196,7 @@ const V7_TO = A.V7.replace("const origin2 =", "let origin2 =") + `
 const V9a_TO = A.V9a.replace('if (route?.provider === "openai-codex") {', "if (__promaIsBotBypassRoute(route)) {");
 const V9b_TO = A.V9b.replace('route?.provider !== "openai-codex"', "!__promaIsBotBypassRoute(route)");
 const V9c_TO = A.V9c.replace('if (route?.provider !== "openai-codex") {', "if (!__promaIsBotBypassRoute(route)) {");
-const V9d_TO = A.V9d.replace('tasks.modelRoute(owner, bot, id2)?.provider !== "openai-codex"', "!__promaIsBotBypassRoute(tasks.modelRoute(owner, bot, id2))");
+const V9d_TO = A.V9d.replace(`tasks.modelRoute(owner, bot, ${taskRouteArg})?.provider !== "openai-codex"`, `!__promaIsBotBypassRoute(tasks.modelRoute(owner, bot, ${taskRouteArg}))`);
 const V9e_TO = A.V9e.replace('route?.provider !== "openai-codex"', "!__promaIsBotBypassRoute(route)");
 
 // V11（审计 M-A）：BOT_IPC.create —— 上游只给 codex 路由传 initialize；用户渠道在「新建 Bot」时
@@ -198,7 +239,7 @@ main = patchIdem("V7 safeFetch origin（用户渠道取渠道 baseUrl origin；�
 main = patchIdem("V9a runBotChat 门禁", main, A.V9a, V9a_TO, "if (__promaIsBotBypassRoute(route)) {\n    assertCurrent();");
 main = patchIdem("V9b authorizeReport 门禁", main, A.V9b, V9b_TO, "!__promaIsBotBypassRoute(route) && \"blocked\" in await mainBotService.chatAccess(owner, bot)) throw new Error(");
 main = patchIdem("V9c routines.execute 门禁", main, A.V9c, V9c_TO, "try {\n        if (!__promaIsBotBypassRoute(route)) {");
-main = patchIdem("V9d taskAction 门禁", main, A.V9d, V9d_TO, "!__promaIsBotBypassRoute(tasks.modelRoute(owner, bot, id2))");
+main = patchIdem("V9d taskAction 门禁", main, A.V9d, V9d_TO, `!__promaIsBotBypassRoute(tasks.modelRoute(owner, bot, ${taskRouteArg}))`);
 main = patchIdem("V9e 汇报 quota 门禁", main, A.V9e, V9e_TO, "!__promaIsBotBypassRoute(route) && await quota.blocked(ownerId, botId)");
 main = patchIdem("V10 sameBotModelRoute 支持用户渠道", main, A.V10, V10_TO, "if (__promaIsBotChannelRoute(a) || __promaIsBotChannelRoute(b))");
 main = patchIdem("V11 BOT_IPC.create：用户渠道路由也写 initialize（新建 Bot 不再回落官方）", main, A.V11, V11_TO, "__promaIsBotBypassRoute(route) ? (dir) => botModels.initialize(dir, route)");
@@ -224,22 +265,34 @@ if (rendererDir && fs.existsSync(rendererDir)) {
     let r = fs.readFileSync(bwPath, "utf-8");
     console.log(`  渲染层：${bw}`);
     const before = r;
-    r = patchIdem(
+    r = patchIdemCands(
       "W1 BotWindow js()：speed 可选", r,
-      'function js(t,s){if(s.provider==="proma")return!0;const r=pn(t,s);return!!r&&(s.speed==="standard"||r.fast)}',
-      'function js(t,s){if(s.provider==="proma")return!0;const r=pn(t,s);return!!r&&(s.speed===void 0||s.speed==="standard"||r.fast)}',
-      "s.speed===void 0||s.speed===\"standard\"||r.fast",
+      [
+        { tag: "0.25.6", from: 'function js(t,s){if(s.provider==="proma")return!0;const r=pn(t,s);return!!r&&(s.speed==="standard"||r.fast)}',
+          to: 'function js(t,s){if(s.provider==="proma")return!0;const r=pn(t,s);return!!r&&(s.speed===void 0||s.speed==="standard"||r.fast)}' },
+        { tag: "0.25.62", from: 'function Ls(t,s){if(s.provider==="proma")return!0;const r=qn(t,s);return!!r&&(s.speed==="standard"||r.fast)}',
+          to: 'function Ls(t,s){if(s.provider==="proma")return!0;const r=qn(t,s);return!!r&&(s.speed===void 0||s.speed==="standard"||r.fast)}' },
+      ],
+      's.speed===void 0||s.speed==="standard"||r.fast',
     );
-    r = patchIdem(
+    r = patchIdemCands(
       "W2 BotWindow vr()：无 speed 不显示速度", r,
-      'function vr(t,s){var r;return s.provider==="proma"?"Proma 官方":`${((r=pn(t,s))==null?void 0:r.name)||s.modelId} · ${s.speed==="fast"?"快速":"标准"}`}',
-      'function vr(t,s){var r;return s.provider==="proma"?"Proma 官方":`${((r=pn(t,s))==null?void 0:r.name)||s.modelId}${s.speed?" · "+(s.speed==="fast"?"快速":"标准"):""}`}',
+      [
+        { tag: "0.25.6", from: 'function vr(t,s){var r;return s.provider==="proma"?"Proma 官方":`${((r=pn(t,s))==null?void 0:r.name)||s.modelId} · ${s.speed==="fast"?"快速":"标准"}`}',
+          to: 'function vr(t,s){var r;return s.provider==="proma"?"Proma 官方":`${((r=pn(t,s))==null?void 0:r.name)||s.modelId}${s.speed?" · "+(s.speed==="fast"?"快速":"标准"):""}`}' },
+        { tag: "0.25.62", from: 'function zr(t,s){var r;return s.provider==="proma"?"Proma 官方":`${((r=qn(t,s))==null?void 0:r.name)||s.modelId} · ${s.speed==="fast"?"快速":"标准"}`}',
+          to: 'function zr(t,s){var r;return s.provider==="proma"?"Proma 官方":`${((r=qn(t,s))==null?void 0:r.name)||s.modelId}${s.speed?" · "+(s.speed==="fast"?"快速":"标准"):""}`}' },
+      ],
       's.speed?" · "+(s.speed==="fast"?"快速":"标准"):""',
     );
-    r = patchIdem(
+    r = patchIdemCands(
       "W3 BotWindow So()：唯一渠道是用户渠道时自动选其第一个模型（不再误判为 codex）", r,
-      'function So({channels:t}){const s=t.length===1?t[0]:void 0,r=s==null?void 0:s.models.find(n=>n.id===hn);if(s&&r)return{provider:"openai-codex",channelId:s.id,modelId:r.id,speed:r.fast?"fast":"standard"}}',
-      'function So({channels:t}){const s=t.length===1?t[0]:void 0;if(s&&s.provider)return s.models.length?{provider:s.provider,channelId:s.id,modelId:s.models[0].id}:void 0;const r=s==null?void 0:s.models.find(n=>n.id===hn);if(s&&r)return{provider:"openai-codex",channelId:s.id,modelId:r.id,speed:r.fast?"fast":"standard"}}',
+      [
+        { tag: "0.25.6", from: 'function So({channels:t}){const s=t.length===1?t[0]:void 0,r=s==null?void 0:s.models.find(n=>n.id===hn);if(s&&r)return{provider:"openai-codex",channelId:s.id,modelId:r.id,speed:r.fast?"fast":"standard"}}',
+          to: 'function So({channels:t}){const s=t.length===1?t[0]:void 0;if(s&&s.provider)return s.models.length?{provider:s.provider,channelId:s.id,modelId:s.models[0].id}:void 0;const r=s==null?void 0:s.models.find(n=>n.id===hn);if(s&&r)return{provider:"openai-codex",channelId:s.id,modelId:r.id,speed:r.fast?"fast":"standard"}}' },
+        { tag: "0.25.62", from: 'function pi({channels:t}){const s=t.length===1?t[0]:void 0,r=s==null?void 0:s.models.find(n=>n.id===Fn);if(s&&r)return{provider:"openai-codex",channelId:s.id,modelId:r.id,speed:r.fast?"fast":"standard"}}',
+          to: 'function pi({channels:t}){const s=t.length===1?t[0]:void 0;if(s&&s.provider)return s.models.length?{provider:s.provider,channelId:s.id,modelId:s.models[0].id}:void 0;const r=s==null?void 0:s.models.find(n=>n.id===Fn);if(s&&r)return{provider:"openai-codex",channelId:s.id,modelId:r.id,speed:r.fast?"fast":"standard"}}' },
+      ],
       'if(s&&s.provider)return s.models.length?{provider:s.provider,channelId:s.id,modelId:s.models[0].id}:void 0;',
     );
     // W4–W7（2026-12-15 真机实测补漏）：上游渲染层把选项写死成 codex 路由 ——
@@ -248,23 +301,32 @@ if (rendererDir && fs.existsSync(rendererDir)) {
     //   主进程已接受通用渠道路由，但点 OpenCode 的模型时渲染层仍把 provider 报成 openai-codex
     //   → 主进程走 codex 账号校验 → 报「ChatGPT 订阅登录已失效」。实测抓出，静态检查/冒烟测不到。
     //   主进程 V4 给用户渠道条目带了 provider 字段，渲染层据此分流。
-    r = patchIdem(
+    r = patchIdemCands(
       "W4 BotWindow onClick：用户渠道用真实 provider（不带 speed）", r,
-      'd=m=>r({provider:"openai-codex",channelId:a.id,modelId:c.id,speed:m});',
-      'd=m=>a.provider&&a.provider!=="openai-codex"?r({provider:a.provider,channelId:a.id,modelId:c.id}):r({provider:"openai-codex",channelId:a.id,modelId:c.id,speed:m});',
-      'd=m=>a.provider&&a.provider!=="openai-codex"?r({provider:a.provider,',
+      [
+        { tag: "0.25.6", from: 'd=m=>r({provider:"openai-codex",channelId:a.id,modelId:c.id,speed:m});',
+          to: 'd=m=>a.provider&&a.provider!=="openai-codex"?r({provider:a.provider,channelId:a.id,modelId:c.id}):r({provider:"openai-codex",channelId:a.id,modelId:c.id,speed:m});' },
+        { tag: "0.25.62", from: 'd=m=>r({provider:"openai-codex",channelId:o.id,modelId:c.id,speed:m});',
+          to: 'd=m=>o.provider&&o.provider!=="openai-codex"?r({provider:o.provider,channelId:o.id,modelId:c.id}):r({provider:"openai-codex",channelId:o.id,modelId:c.id,speed:m});' },
+      ],
     );
-    r = patchIdem(
+    r = patchIdemCands(
       "W5 BotWindow 选中态：用户渠道按 provider+channelId+modelId 匹配", r,
-      'const l=(s==null?void 0:s.provider)==="openai-codex"&&s.channelId===a.id&&s.modelId===c.id&&(s.speed==="standard"||c.fast)?s.speed:void 0,',
-      'const __pua=!!a.provider&&a.provider!=="openai-codex";const l=__pua?((s==null?void 0:s.provider)===a.provider&&(s==null?void 0:s.channelId)===a.id&&(s==null?void 0:s.modelId)===c.id?"standard":void 0):((s==null?void 0:s.provider)==="openai-codex"&&(s==null?void 0:s.channelId)===a.id&&(s==null?void 0:s.modelId)===c.id&&(s.speed==="standard"||c.fast)?s.speed:void 0),',
-      'const __pua=!!a.provider&&a.provider!=="openai-codex";const l=__pua?',
+      [
+        { tag: "0.25.6", from: 'const l=(s==null?void 0:s.provider)==="openai-codex"&&s.channelId===a.id&&s.modelId===c.id&&(s.speed==="standard"||c.fast)?s.speed:void 0,',
+          to: 'const __pua=!!a.provider&&a.provider!=="openai-codex";const l=__pua?((s==null?void 0:s.provider)===a.provider&&(s==null?void 0:s.channelId)===a.id&&(s==null?void 0:s.modelId)===c.id?"standard":void 0):((s==null?void 0:s.provider)==="openai-codex"&&(s==null?void 0:s.channelId)===a.id&&(s==null?void 0:s.modelId)===c.id&&(s.speed==="standard"||c.fast)?s.speed:void 0),' },
+        { tag: "0.25.62", from: 'const l=(s==null?void 0:s.provider)==="openai-codex"&&s.channelId===o.id&&s.modelId===c.id&&(s.speed==="standard"||c.fast)?s.speed:void 0,',
+          to: 'const __pua=!!o.provider&&o.provider!=="openai-codex";const l=__pua?((s==null?void 0:s.provider)===o.provider&&(s==null?void 0:s.channelId)===o.id&&(s==null?void 0:s.modelId)===c.id?"standard":void 0):((s==null?void 0:s.provider)==="openai-codex"&&(s==null?void 0:s.channelId)===o.id&&(s==null?void 0:s.modelId)===c.id&&(s.speed==="standard"||c.fast)?s.speed:void 0),' },
+      ],
     );
-    r = patchIdem(
+    r = patchIdemCands(
       "W6 BotWindow 分组标题：用户渠道不显示「ChatGPT (Codex) ·」", r,
-      'children:["ChatGPT (Codex) · ",a.name]',
-      'children:[a.provider&&a.provider!=="openai-codex"?"": "ChatGPT (Codex) · ",a.name]',
-      'children:[a.provider&&a.provider!=="openai-codex"?"":',
+      [
+        { tag: "0.25.6", from: 'children:["ChatGPT (Codex) · ",a.name]',
+          to: 'children:[a.provider&&a.provider!=="openai-codex"?"": "ChatGPT (Codex) · ",a.name]' },
+        { tag: "0.25.62", from: 'children:["ChatGPT (Codex) · ",o.name]',
+          to: 'children:[o.provider&&o.provider!=="openai-codex"?"": "ChatGPT (Codex) · ",o.name]' },
+      ],
     );
     // W7：底部「Codex 使用 ChatGPT 订阅，云工具另计费」只在列表含 codex 渠道时显示
     r = patchIdem(
